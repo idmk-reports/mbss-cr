@@ -584,6 +584,7 @@ window.addEventListener('hashchange',route);
   try{DATA=await (await fetch('data/cr.json')).json()}catch(e){$('#app').textContent='Gagal memuat data: '+e.message;return}
   try{TC=await (await fetch('data/testcases.json')).json()}catch(e){}
   try{META=await (await fetch('data/meta.json')).json()}catch(e){}
+  try{UAT=await (await fetch('data/uat.json')).json()}catch(e){}
   if(INT)try{TECH=await (await fetch('data/tech.json')).json()}catch(e){}
   ROWS=DATA.rows;$('#sync').textContent=`Data diperbarui ${DATA.syncedAt} WIB · ${ROWS.length} CR`;route();
   try{
