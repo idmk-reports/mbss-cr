@@ -94,8 +94,8 @@ function derive(r){
 const reqOf=r=>r.req||'';
 const histOf=r=>r.hist||[];
 const lastTo=(r,to)=>{const x=histOf(r).filter(h=>h.f==='moved'&&h.v.endsWith('to "'+to+'"')).map(h=>String(h.at).slice(0,10)).sort();return x[x.length-1]||''};
-function addWd(d,n){const x=new Date(d+'T00:00:00Z');while(n>0){x.setUTCDate(x.getUTCDate()+1);const w=x.getUTCDay();if(w!==0&&w!==6)n--}return x.toISOString().slice(0,10)}
-function autoDates(r){const ap=lastTo(r,'CR Approved');let ps='',pf='';if(ap){ps=addWd(ap,1);pf=addWd(ps,Math.max(1,Math.ceil((r.x.hours||0)/8))-1)}return {ps,pf,as:lastTo(r,'In Progress'),af:lastTo(r,'Done')}}
+function addWd(d,n){const x=new Date(d+'T00:00:00Z');while(n>0){x.setUTCDate(x.getUTCDate()+1);const w=x.getUTCDay();n--}return x.toISOString().slice(0,10)}
+function autoDates(r){const ap=lastTo(r,'CR Approved');let ps='',pf='';if(ap){ps=addWd(ap,1);pf=addWd(ps,Math.max(1,Math.ceil((r.x.hours||0)/24))-1)}return {ps,pf,as:lastTo(r,'In Progress'),af:lastTo(r,'Done')}}
 const pmsUrl=r=>`https://pms.idmk.co.id/projects/kanban.php?project=10&task=${encodeURIComponent(r.taskId)}`;
 const pmsLink=r=>''&&`<a href="${pmsUrl(r)}" target="_blank" rel="noopener noreferrer" class="small" title="Buka tiket ${r.code} di PMS">↗ PMS</a>`;
 
@@ -118,7 +118,7 @@ function renderList(){
    <select id="fp"><option value="">Semua PIC</option>${pics.map(s=>`<option ${F.pic===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
    <select id="fr"><option value="">Semua kategori</option>${cats.map(s=>`<option ${F.cat===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
    <span class="mut small">${vis.length} dari ${D.length} CR</span></div>
-  <div class="warn">Status dan progres mengikuti data ${INT?'PMS (diperbarui manual di halaman detail)':'terakhir dari IDMK'}. Planned Start/Finish otomatis dihitung dari tanggal CR Approved di PMS (hari kerja berikutnya + jam ÷ 8) dan kosong sampai CR disetujui; bisa dikoreksi manual. Gantt memakai jadwal estimasi serial per developer (jam ÷ 8 = hari kerja).</div>
+  <div class="warn">Status dan progres mengikuti data ${INT?'PMS (diperbarui manual di halaman detail)':'terakhir dari IDMK'}. Planned Start/Finish otomatis dihitung dari tanggal CR Approved di PMS (hari kalender berikutnya + jam ÷ 24) dan kosong sampai CR disetujui; bisa dikoreksi manual. Gantt memakai jadwal estimasi serial per developer (jam ÷ 24 = hari kalender; 48 jam = 2 hari).</div>
   <div class="tw"><table><thead><tr><th>Task Code</th><th>Judul CR</th><th>Requester</th><th>Modul</th><th>Kategori</th><th>Tgl Request</th>
    <th class="g">PIC</th><th class="g">Planned Start</th><th class="g">Planned Finish</th><th class="g">Actual Start</th><th class="g">Actual Finish</th><th class="g">Progress</th><th class="g">Status</th><th class="g">UAT / Evidence</th></tr></thead><tbody>
   ${vis.map(({r,v})=>`<tr><td><a class="code" href="#cr-${r.code}">${r.code}</a> ${pmsLink(r)}<div style="margin-top:3px">${uatBadges(r.code)}</div></td>
@@ -204,7 +204,7 @@ function renderDetail(code){
    <div class="card"><h3>Catatan tambahan (upload .md)</h3><input type="file" id="mdf" accept=".md,.markdown,.txt">
     <textarea id="mdt" rows="4" placeholder="…atau tulis catatan Markdown di sini"></textarea><div style="margin-top:6px"><button id="bNote" class="pri">Tambahkan catatan</button></div>
     ${(m.notes||[]).map((n,i)=>`<div class="f"><div class="small mut">${esc(n.name)} · ${esc(n.at)} <button data-del="${i}" class="small">hapus</button></div><pre class="d">${esc(n.text)}</pre></div>`).join('')}</div>`:`
-   ${cevHtml(code)}<div class="card"><h3>Jadwal</h3><div class="small">Planned: ${v.ps||'-'} s/d ${v.pf||'-'} · Actual: ${v.as||'-'} s/d ${v.af||'-'}</div><div class="small mut" style="margin-top:4px">Estimasi pengerjaan: ${esc(r.x.hours)} jam (${Math.max(1,Math.ceil((r.x.hours||0)/8))} hari kerja).</div></div>`}
+   ${cevHtml(code)}<div class="card"><h3>Jadwal</h3><div class="small">Planned: ${v.ps||'-'} s/d ${v.pf||'-'} · Actual: ${v.as||'-'} s/d ${v.af||'-'}</div><div class="small mut" style="margin-top:4px">Estimasi pengerjaan: ${esc(r.x.hours)} jam (${Math.max(1,Math.ceil((r.x.hours||0)/24))} hari kalender).</div></div>`}
   </div></div>${uatCard(r)}`;
   bindUat(code);
   if(!INT)return;
@@ -507,20 +507,20 @@ async function exportUatDocx(codes,no){
 
 /* ---------- timing & gantt ---------- */
 const DAY=864e5,pd=s=>{const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return Date.UTC(y,m-1,d)};
-const fd=t=>new Date(t).toISOString().slice(0,10),isWk=t=>{const g=new Date(t).getUTCDay();return g===0||g===6};
+const fd=t=>new Date(t).toISOString().slice(0,10),isWk=t=>false;
 const todayT=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())};
 function wdays(a,b){let n=0;for(let t=a;t<=b;t+=DAY)if(!isWk(t))n++;return Math.max(n,1)}
 function endAfter(start,n){let t=start,c=isWk(t)?0:1;while(c<n){t+=DAY;if(!isWk(t))c++}return t}
 function nextWork(t){t+=DAY;while(isWk(t))t+=DAY;return t}
 function cntWk(a,b){let n=0;for(let t=a;t<=b;t+=DAY)if(!isWk(t))n++;return n}
 const assignees=r=>derive(r).pic.split(/\s*[-,\/]\s*/).filter(Boolean);
-function timing(r){const v=derive(r),h=Number(r.x.hours)||0,tdays=h?Math.max(1,Math.ceil(h/8)):0,done=v.cur==='Done',active=ACTIVE.includes(v.cur);let st=0,en=0,known=false;
+function timing(r){const v=derive(r),h=Number(r.x.hours)||0,tdays=h?Math.max(1,Math.ceil(h/24)):0,done=v.cur==='Done',active=ACTIVE.includes(v.cur);let st=0,en=0,known=false;
   if(done){en=v.af?pd(v.af):(v.as?todayT():0);st=v.as?pd(v.as):en;known=!!v.as&&!!v.af}else if(active&&v.as){st=pd(v.as);en=todayT()}
   const adays=st&&en&&known?wdays(Math.min(st,en),Math.max(st,en)):0;return {v,tdays,adays,over:(done&&tdays&&adays)?adays-tdays:0,start:st,end:en,done,active,known}}
 let OM={};
 function overMap(){const L=ganttModel(),m={};Object.values(L).flat().forEach(x=>{m[x.r.code]={over:x.over,kind:x.kind,adays:x.t.adays,tdays:x.t.tdays}});return m}
 function timingBadge(r){const o=OM[r.code];if(!o||!o.tdays)return '';
-  if(o.kind==='done'){if(!o.adays)return '';return o.over>0?`<span class="chip" style="background:#fee2e2;color:#b91c1c;font-weight:700" title="Aktual ${o.adays} hari kerja vs target ${o.tdays}">⚠ Over +${o.over}h (${o.adays}/${o.tdays})</span>`:`<span class="chip" style="background:#dcfce7;color:#166534">✓ sesuai target</span>`}
+  if(o.kind==='done'){if(!o.adays)return '';return o.over>0?`<span class="chip" style="background:#fee2e2;color:#b91c1c;font-weight:700" title="Aktual ${o.adays} hari kalender vs target ${o.tdays}">⚠ Over +${o.over}h (${o.adays}/${o.tdays})</span>`:`<span class="chip" style="background:#dcfce7;color:#166534">✓ sesuai target</span>`}
   return o.over>0?`<span class="chip" style="background:#ffedd5;color:#c2410c;font-weight:700" title="Slot serial dev sudah lewat target">⏱ Lewat target +${o.over}h</span>`:''}
 const DEVPAL=['#1d4ed8','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#ca8a04','#475569'];
 const devColor=(()=>{const m={};return n=>{if(n==='(belum ditugaskan)')return '#94a3b8';if(!(n in m))m[n]=DEVPAL[Object.keys(m).length%DEVPAL.length];return m[n]}})();
@@ -545,7 +545,7 @@ function renderGantt(){
     if(dt.getUTCDay()===1)head+=`<div style="position:absolute;left:${x}px;top:16px;font-size:10px;color:#64748b;border-left:1px solid #e2e8f0;padding-left:2px">${dt.getUTCDate()}</div>`}
   const tx=Math.round((today-min)/DAY)*PX+PX/2;
   const row=x=>{const{r,t}=x,v=t.v,c=devColor(x.dev),left=Math.round((x.s-min)/DAY)*PX,w=(Math.round((x.e-x.s)/DAY)+1)*PX,over=x.over>0;
-    const tip=`${r.code} · ${r.title}\nDev: ${assignees(r).join(', ')||'-'}\nStatus: ${v.cur}\nTarget: ${t.tdays?t.tdays+' hari kerja ('+r.x.hours+' jam)':'-'}\n${x.kind==='done'?`Aktual: ${fd(x.s)} → ${fd(x.e)}`:x.kind==='run'?`Berjalan, slot serial: ${fd(x.s)} → ${fd(x.e)}`:`Jadwal estimasi: ${fd(x.s)} → ${fd(x.e)}`}${over?`\nLEWAT target +${x.over} hari kerja`:''}`;
+    const tip=`${r.code} · ${r.title}\nDev: ${assignees(r).join(', ')||'-'}\nStatus: ${v.cur}\nTarget: ${t.tdays?t.tdays+' hari kalender ('+r.x.hours+' jam)':'-'}\n${x.kind==='done'?`Aktual: ${fd(x.s)} → ${fd(x.e)}`:x.kind==='run'?`Berjalan, slot serial: ${fd(x.s)} → ${fd(x.e)}`:`Jadwal estimasi: ${fd(x.s)} → ${fd(x.e)}`}${over?`\nLEWAT target +${x.over} hari kalender`:''}`;
     const hatch=(l,wd)=>`<div title="${esc(tip)}" style="position:absolute;left:${l}px;width:${wd}px;top:5px;height:18px;border:1.5px dashed ${c};background:repeating-linear-gradient(45deg,${c}33,${c}33 4px,transparent 4px,transparent 8px);border-radius:3px"></div>`;
     const solid=(l,wd)=>`<div title="${esc(tip)}" style="position:absolute;left:${l}px;width:${wd}px;top:5px;height:18px;background:${c};border-radius:3px;${over?'outline:2px solid #dc2626;outline-offset:1px;':''}"></div>`;let bars='';
     if(x.kind==='done')bars+=solid(left,w);else if(x.kind==='run'){const ae=Math.max(x.ae,x.s);if(x.s<=today)bars+=solid(left,(Math.round((ae-x.s)/DAY)+1)*PX);if(x.pe)bars+=hatch(Math.round((Math.max(today+DAY,x.s)-min)/DAY)*PX,(Math.round((x.e-Math.max(today+DAY,x.s))/DAY)+1)*PX)}else bars+=hatch(left,w);
@@ -553,7 +553,7 @@ function renderGantt(){
     return `<div style="display:flex;border-bottom:1px solid #f1f5f9;height:28px"><div style="width:330px;flex:none;position:sticky;left:0;background:#fff;z-index:2;padding:4px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #e2e8f0"><a class="code" href="#cr-${r.code}">${r.code}</a> ${esc(r.title)}</div><div style="position:relative;width:${W}px;flex:none">${bars}</div></div>`};
   $('#app').innerHTML=`<p><a href="#" class="code">← Kembali ke daftar</a></p>
   <div class="card"><h3 style="margin:0 0 6px">Gantt Chart per Developer</h3>
-   <div class="small mut">Satu developer mengerjakan tiket <b>berurutan (serial)</b>; developer berbeda <b>paralel</b>. Tiket <b>Done</b> memakai tanggal aktual (Actual Start→Finish); garis target = jam ÷ 8 hari kerja. Tiket <b>berjalan</b> disusun serial dari Actual Start (solid = sudah lewat, <b>arsir</b> = sisa jadwal). Tiket belum jalan diestimasi setelah pekerjaan terakhir developer, dan tiket tanpa PIC masuk lajur “(belum ditugaskan)”. <b style="color:#b91c1c">Merah ⚠</b> = melewati target.</div>
+   <div class="small mut">Satu developer mengerjakan tiket <b>berurutan (serial)</b>; developer berbeda <b>paralel</b>. Tiket <b>Done</b> memakai tanggal aktual (Actual Start→Finish); garis target = jam ÷ 24 hari kalender. Tiket <b>berjalan</b> disusun serial dari Actual Start (solid = sudah lewat, <b>arsir</b> = sisa jadwal). Tiket belum jalan diestimasi setelah pekerjaan terakhir developer, dan tiket tanpa PIC masuk lajur “(belum ditugaskan)”. <b style="color:#b91c1c">Merah ⚠</b> = melewati target.</div>
    <div class="bar" style="margin-top:8px"><select id="gd"><option value="">Semua developer</option>${devs.map(d=>`<option ${GF.dev===d?'selected':''}>${esc(d)}</option>`).join('')}</select><label class="small"><input type="checkbox" id="go" ${GF.over?'checked':''}> hanya yang over target</label>
     <span class="small"><b>Done: ${doneAll.length}</b> terukur · <b style="color:#b91c1c">${overDone.length} over</b> · berjalan lewat target: <b style="color:#c2410c">${overRun.length}</b></span></div>
    <div class="small" style="margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${devs.map(d=>`<span><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${devColor(d)};vertical-align:-1px"></i> ${esc(d)}</span>`).join('')}</div></div>
