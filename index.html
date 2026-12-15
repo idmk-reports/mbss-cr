@@ -118,12 +118,12 @@ function renderList(){
    <select id="fp"><option value="">Semua PIC</option>${pics.map(s=>`<option ${F.pic===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
    <select id="fr"><option value="">Semua kategori</option>${cats.map(s=>`<option ${F.cat===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
    <span class="mut small">${vis.length} dari ${D.length} CR</span></div>
-  <div class="warn">Status dan progres mengikuti data ${INT?'PMS (diperbarui manual di halaman detail)':'terakhir dari IDMK'}. Planned Start/Finish otomatis dihitung dari tanggal CR Approved di PMS (hari kalender berikutnya + jam ÷ 24) dan kosong sampai CR disetujui; bisa dikoreksi manual. Gantt memakai jadwal estimasi serial per developer (jam ÷ 24 = hari kalender; 48 jam = 2 hari).</div>
+  <div class="warn">Status dan progres mengikuti data ${INT?'PMS (diperbarui manual di halaman detail)':'terakhir dari IDMK'}. Gantt memakai jadwal estimasi serial per developer (jam ÷ 24 = hari kalender; 48 jam = 2 hari).</div>
   <div class="tw"><table><thead><tr><th>Task Code</th><th>Judul CR</th><th>Requester</th><th>Modul</th><th>Kategori</th><th>Tgl Request</th>
-   <th class="g">PIC</th><th class="g">Planned Start</th><th class="g">Planned Finish</th><th class="g">Actual Start</th><th class="g">Actual Finish</th><th class="g">Progress</th><th class="g">Status</th><th class="g">UAT / Evidence</th></tr></thead><tbody>
+   <th class="g">PIC</th><th class="g">Actual Start</th><th class="g">Actual Finish</th><th class="g">Progress</th><th class="g">Status</th><th class="g">UAT / Evidence</th></tr></thead><tbody>
   ${vis.map(({r,v})=>`<tr><td><a class="code" href="#cr-${r.code}">${r.code}</a> ${pmsLink(r)}<div style="margin-top:3px">${uatBadges(r.code)}</div></td>
    <td style="min-width:300px">${esc(r.title)}</td><td>${esc(reqOf(r))}</td><td>${esc(r.mod)}</td><td>${esc(r.x.category)}</td><td>${d10(r.x.created)}</td>
-   <td>${esc(v.pic)}</td><td>${v.ps}</td><td>${v.pf}</td><td>${v.as}</td><td>${v.af}</td>
+   <td>${esc(v.pic)}</td><td>${v.as}</td><td>${v.af}</td>
    <td><div class="pg"><i style="width:${v.prog}%"></i></div><span class="small">${v.prog}%</span></td><td>${chip(v.cur)} ${timingBadge(r)}</td><td class="small">${esc(v.ev)}</td></tr>`).join('')}</tbody></table></div>`;
   $('#q').oninput=e=>{F.q=e.target.value;const p=e.target.selectionStart;renderList();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
   $('#fs').onchange=e=>{F.st=e.target.value;renderList()};$('#fp').onchange=e=>{F.pic=e.target.value;renderList()};$('#fr').onchange=e=>{F.cat=e.target.value;renderList()};
@@ -204,7 +204,7 @@ function renderDetail(code){
    <div class="card"><h3>Catatan tambahan (upload .md)</h3><input type="file" id="mdf" accept=".md,.markdown,.txt">
     <textarea id="mdt" rows="4" placeholder="…atau tulis catatan Markdown di sini"></textarea><div style="margin-top:6px"><button id="bNote" class="pri">Tambahkan catatan</button></div>
     ${(m.notes||[]).map((n,i)=>`<div class="f"><div class="small mut">${esc(n.name)} · ${esc(n.at)} <button data-del="${i}" class="small">hapus</button></div><pre class="d">${esc(n.text)}</pre></div>`).join('')}</div>`:`
-   ${cevHtml(code)}<div class="card"><h3>Jadwal</h3><div class="small">Planned: ${v.ps||'-'} s/d ${v.pf||'-'} · Actual: ${v.as||'-'} s/d ${v.af||'-'}</div><div class="small mut" style="margin-top:4px">Estimasi pengerjaan: ${esc(r.x.hours)} jam (${Math.max(1,Math.ceil((r.x.hours||0)/24))} hari kalender).</div></div>`}
+   ${cevHtml(code)}<div class="card"><h3>Jadwal</h3><div class="small">Actual: ${v.as||'-'} s/d ${v.af||'-'}</div></div>`}
   </div></div>${uatCard(r)}`;
   bindUat(code);
   if(!INT)return;
@@ -272,13 +272,13 @@ async function exportXlsx(opt){
     const dl=await claude.use('downloads');if(!dl){note('Fitur unduh tidak tersedia di tampilan ini.',true);return}
     const wb=new ExcelJS.Workbook();wb.creator='CR Monitoring';
     const ws=wb.addWorksheet('Monitoring',{views:[{state:'frozen',ySplit:1,xSplit:2}]});
-    const H=['Created','Task Code','Creator Full Name','Project name','Status','Task title','Description','Requester','Modul','Task category','PIC','Planned Start','Planned Finish','Actual Start','Actual Finish','Progress','Hasil QA/UAT','Evidence'];
-    ws.columns=H.map((h,i)=>({header:h,width:[19,11,16,13,16,50,60,16,26,13,16,12,12,12,12,9,16,22][i]}));
+    const H=['Created','Task Code','Creator Full Name','Project name','Status','Task title','Description','Requester','Modul','Task category','PIC','Actual Start','Actual Finish','Progress','Hasil QA/UAT','Evidence'];
+    ws.columns=H.map((h,i)=>({header:h,width:[19,11,16,13,16,50,60,16,26,13,16,12,12,9,16,22][i]}));
     const hr=ws.getRow(1);hr.eachCell((c,i)=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:i>=11?'FF1D4ED8':'FF0F1B2D'}};c.font={bold:true,color:{argb:'FFFFFFFF'}};c.alignment={vertical:'middle',wrapText:true}});
     ROWS.forEach(r=>{const v=derive(r),s=uatStat(r.code);
-      const row=ws.addRow([r.x.created,r.code,opt.desc?r.x.creator:'','MBSS ERP',v.cur,r.title,opt.desc?r.desc:effDesc(r),r.req,r.mod,r.x.category,v.pic,v.ps,v.pf,v.as,v.af,v.prog/100,s.overall,v.ev]);
-      row.getCell(16).numFmt='0%';row.alignment={vertical:'top',wrapText:true}});
-    ws.autoFilter={from:'A1',to:'R1'};
+      const row=ws.addRow([r.x.created,r.code,opt.desc?r.x.creator:'','MBSS ERP',v.cur,r.title,opt.desc?r.desc:effDesc(r),r.req,r.mod,r.x.category,v.pic,v.as,v.af,v.prog/100,s.overall,v.ev]);
+      row.getCell(14).numFmt='0%';row.alignment={vertical:'top',wrapText:true}});
+    ws.autoFilter={from:'A1',to:'P1'};
     const sheetFor=(name,color)=>{const s=wb.addWorksheet(name);s.getColumn(1).width=16;s.getColumn(2).width=110;s.views=[{showGridLines:false}];s._r=1;s._c=color;return s};
     const title=(s,r,extra)=>{const t=s.getRow(s._r);t.getCell(1).value=r.code;t.getCell(2).value=`${r.title}  [${derive(r).cur} · ${derive(r).prog}%]${extra||''}`;HDR(t,s._c);s._r++};
     const put=(s,k,val)=>{const x=s.getRow(s._r);x.getCell(1).value=k;x.getCell(1).font={bold:true};x.getCell(1).alignment={vertical:'top'};x.getCell(2).value=val;x.getCell(2).alignment={wrapText:true,vertical:'top'};const lines=String(val).split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/115)),0);x.height=Math.min(400,15*Math.max(1,lines));s._r++};
