@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MBSS ERP – CR Monitoring (Laporan)</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16202e;--mut:#667085;--line:#e4e7ec;--pri:#1d4ed8}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0f1b2d;color:#fff;padding:16px 24px}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .sub{color:#9fb0c8;font-size:12px;margin-top:2px}
+main{padding:20px 24px;max-width:1500px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:12px}
+.kpi{border-color:transparent}.kpi span{color:inherit;opacity:.8}
+.k-total{background:#e2e8f0;color:#0f172a}.k-done{background:#bbf7d0;color:#166534}.k-prog{background:#bfdbfe;color:#1e40af}
+.k-queue{background:#fef08a;color:#854d0e}.k-hold{background:#fed7aa;color:#9a3412}.k-rej{background:#fecaca;color:#991b1b}.k-avg{background:#e9d5ff;color:#6b21a8}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+input,select{font:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:#fff}
+.tw{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:1200px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f9fafb;font-size:12px;color:var(--mut);white-space:nowrap}
+tr.r{cursor:pointer}tr.r:hover td{background:#fafcff}
+.code{font-weight:600;color:var(--pri)}
+.chip{display:inline-block;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.pg{width:90px;height:8px;background:#e4e7ec;border-radius:5px;overflow:hidden}.pg i{display:block;height:100%;background:var(--pri)}
+.mut{color:var(--mut)}.small{font-size:12px}
+/* timeline vertikal */
+.tl{position:relative;margin:4px 0 0 8px;padding:0}
+.tl .ti{position:relative;padding:0 0 18px 28px}
+.tl .ti:last-child{padding-bottom:2px}
+.tl .ti:before{content:"";position:absolute;left:6px;top:14px;bottom:-4px;width:2px;background:#cbd5e1}
+.tl .ti:last-child:before{display:none}
+.tl .ti i{position:absolute;left:0;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--pri)}
+.tl .ti.cur i{background:var(--pri);box-shadow:0 0 0 4px #dbeafe}
+.tl .ti .dt{display:inline-block;margin-left:10px;font-size:12px;color:var(--mut)}
+.note{font-size:12px;color:var(--mut);margin-top:12px}
+td.d{background:#f9fafb}
+pre.tx{white-space:pre-wrap;word-break:break-word;font:inherit;margin:0}
+.fd{border-left:3px solid #c7d2fe;padding:2px 0 2px 12px;margin:0 0 12px}.fd b{display:block}.fd .fl{font:12px ui-monospace,Consolas,monospace;color:var(--mut);margin-top:4px;word-break:break-all}
+a.back{color:var(--pri);cursor:pointer;text-decoration:none;font-size:13px}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:12px}
+.dc h2{margin:0 0 4px;font-size:18px}.dc h3{margin:0 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.grid b{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.th{width:64px;height:48px;object-fit:cover;border-radius:5px;border:1px solid var(--line);margin:2px 3px 0 0;cursor:zoom-in}
+.ph img{max-width:320px;max-height:320px;border-radius:8px;border:1px solid var(--line);margin:0 10px 10px 0;cursor:zoom-in}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
+#lb img{max-width:94vw;max-height:94vh}
+</style>
+</head>
+<body>
+<header style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1"><h1>MBSS ERP – Monitoring Change Request</h1><div class="sub" id="sync">memuat…</div></div><a href="CR-Monitoring-MBSS.xlsx" download style="background:#1d4ed8;color:#fff;text-decoration:none;padding:8px 14px;border-radius:7px;font-weight:600;font-size:13px">⬇ Download Excel</a></header>
+<main id="app"></main>
+<div id="lb"><img alt=""></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STC={'Inbox':['#e5e7eb','#374151'],'CR Quoted':['#cffafe','#0e7490'],'CR Approved':['#fef08a','#854d0e'],'CR Hold':['#fed7aa','#9a3412'],'In Progress':['#bfdbfe','#1e40af'],'QA':['#e9d5ff','#6b21a8'],'Waiting for Deployment':['#99f6e4','#115e59'],'Feedback':['#fbcfe8','#9d174d'],'Done':['#bbf7d0','#166534'],'CR Rejected':['#fecaca','#991b1b']};
+const chip=s=>{const c=STC[s]||STC.Inbox;return `<span class="chip" style="background:${c[0]};color:${c[1]}">${esc(s)}</span>`};
+let ROWS=[],F={q:'',st:''},OPEN=new Set();
+const zoom=src=>{$('#lb img').src=src;$('#lb').style.display='flex'};
+$('#lb').onclick=()=>{$('#lb').style.display='none'};
+function detail(r){
+  $('#app').innerHTML=`<a class="back" id="bk">← Kembali ke daftar</a>
+  <div class="dc"><div class="mut small">${r.code} · ${esc(r.category)}</div><h2>${esc(r.title)}</h2><div style="margin-top:6px">${chip(r.status)}</div></div>
+  <div class="dc"><h3>Ringkasan</h3><div class="grid">
+    <div><b>User</b>${esc(r.requester)||'-'}</div><div><b>PIC</b>${esc(r.pic)||'-'}</div><div><b>Progres</b><div class="pg"><i style="width:${r.progress}%"></i></div>${r.progress}%</div>
+    <div><b>Rencana mulai (estimasi)</b>${r.plannedStart||'-'}</div><div><b>Rencana selesai (estimasi)</b>${r.plannedFinish||'-'}</div>
+    <div><b>Aktual mulai</b>${r.actualStart||'-'}</div><div><b>Aktual selesai</b>${r.actualFinish||'-'}</div></div></div>
+  <div class="dc"><h3>Tahapan</h3><div class="tl">${r.timeline.length?r.timeline.map((t,i)=>`<div class="ti${i===r.timeline.length-1?' cur':''}"><i></i>${chip(t.stage)}<span class="dt">${esc(t.date)}</span></div>`).join(''):'<span class="mut small">Belum ada tahapan.</span>'}</div></div>
+  ${r.desc?`<div class="dc"><h3>Deskripsi</h3><pre class="tx">${esc(r.desc)}</pre></div>`:''}
+  ${r.analysis?`<div class="dc"><h3>Hasil analisa</h3><p style="margin:0 0 12px">${esc(r.analysis.summary)}</p><b class="small">Rencana pengerjaan</b><ul style="margin:4px 0 12px;padding-left:20px">${r.analysis.steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${(r.analysis.questions||[]).length?`<b class="small">Perlu konfirmasi</b><ul style="margin:4px 0 8px;padding-left:20px">${r.analysis.questions.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<div class="small mut">Dianalisa ${esc(r.analysis.analyzedAt)}</div></div>`:''}
+  <div class="dc"><h3>Bukti penyelesaian</h3>${r.evidence?`<p style="margin:0 0 10px">${esc(r.evidence)}</p>`:'<span class="mut small">Belum ada bukti penyelesaian.</span>'}
+    <div class="ph">${(r.images||[]).map(i=>`<img src="${i}" alt="Bukti ${r.code}" loading="lazy">`).join('')}</div></div>`;
+  $('#bk').onclick=()=>{location.hash=''};
+  document.querySelectorAll('.ph img').forEach(i=>i.onclick=()=>zoom(i.src));
+  scrollTo(0,0);
+}
+function route(){const c=location.hash.slice(1);const r=ROWS.find(x=>x.code===c);r?detail(r):render()}
+window.onhashchange=route;
+function render(){
+  const cnt=s=>ROWS.filter(r=>r.status===s).length;
+  const act=['In Progress','QA','Waiting for Deployment','Feedback'].reduce((a,s)=>a+cnt(s),0);
+  const live=ROWS.filter(r=>r.status!=='CR Rejected');
+  const avg=Math.round(live.reduce((a,r)=>a+r.progress,0)/Math.max(1,live.length));
+  const sts=[...new Set(ROWS.map(r=>r.status))];
+  const vis=ROWS.filter(r=>(!F.st||r.status===F.st)&&(!F.q||(r.code+r.title+(r.requester||'')).toLowerCase().includes(F.q.toLowerCase())));
+  $('#app').innerHTML=`
+  <div class="kpis">
+    <div class="kpi k-total"><b>${ROWS.length}</b><span>Total CR</span></div>
+    <div class="kpi k-done"><b>${cnt('Done')}</b><span>Selesai</span></div>
+    <div class="kpi k-prog"><b>${act}</b><span>Sedang dikerjakan / uji</span></div>
+    <div class="kpi k-queue"><b>${cnt('CR Approved')+cnt('Inbox')+cnt('CR Quoted')}</b><span>Antrean</span></div>
+    <div class="kpi k-hold"><b>${cnt('CR Hold')}</b><span>Ditunda (On Hold)</span></div>
+    <div class="kpi k-rej"><b>${cnt('CR Rejected')}</b><span>Ditolak</span></div>
+    <div class="kpi k-avg"><b>${avg}%</b><span>Rata-rata progres</span></div>
+  </div>
+  <div class="bar"><input id="q" type="search" placeholder="Cari kode, judul, atau user…" value="${esc(F.q)}" style="min-width:260px">
+    <select id="fs"><option value="">Semua status</option>${sts.map(s=>`<option ${F.st===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
+    <span class="mut small">${vis.length} dari ${ROWS.length} CR · klik baris untuk melihat detail</span></div>
+  <div class="tw"><table><thead><tr><th>Task Code</th><th>Judul</th><th>Kategori</th><th>User</th><th>PIC</th><th>Rencana Mulai</th><th>Rencana Selesai</th><th>Aktual Mulai</th><th>Aktual Selesai</th><th>Progres</th><th>Status</th><th>Bukti Penyelesaian</th></tr></thead>
+  <tbody>${vis.map(r=>`<tr class="r" data-c="${r.code}"><td class="code">${r.code}</td><td style="min-width:280px">${esc(r.title)}</td><td>${esc(r.category)}</td><td>${esc(r.requester)||'-'}</td><td>${esc(r.pic)||'-'}</td>
+    <td>${r.plannedStart}${r.plannedStart?' <span class="mut">~</span>':''}</td><td>${r.plannedFinish}${r.plannedFinish?' <span class="mut">~</span>':''}</td><td>${r.actualStart}</td><td>${r.actualFinish}</td>
+    <td><div class="pg"><i style="width:${r.progress}%"></i></div><span class="small">${r.progress}%</span></td><td>${chip(r.status)}</td><td class="small" style="min-width:200px">${esc(r.evidence)||'<span class="mut">–</span>'}${(r.images||[]).length?'<br>'+r.images.map(i=>`<img class="th" src="${i}" data-z="${i}" alt="">`).join(''):''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="note">Tanda ~ pada rencana mulai/selesai adalah estimasi: tanggal CR disetujui ditambah durasi pengerjaan (8 jam = 1 hari kerja). Halaman ini hanya untuk memantau status.</div>`;
+  $('#q').oninput=e=>{F.q=e.target.value;const p=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
+  $('#fs').onchange=e=>{F.st=e.target.value;render()};
+  document.querySelectorAll('tr.r').forEach(t=>t.onclick=e=>{if(e.target.dataset.z){zoom(e.target.src);return}location.hash=t.dataset.c});
+}
+fetch('data/ext.json').then(r=>r.json()).then(d=>{ROWS=d.rows;$('#sync').textContent='Data diperbarui '+d.syncedAt+' WIB · '+ROWS.length+' CR';route()}).catch(e=>{$('#app').textContent='Gagal memuat data.'});
+</script>
+</body>
+</html>
