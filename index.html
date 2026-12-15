@@ -519,7 +519,7 @@ function timing(r){const v=derive(r),h=Number(r.x.hours)||0,tdays=h?Math.max(1,M
   const adays=st&&en&&known?wdays(Math.min(st,en),Math.max(st,en)):0;return {v,tdays,adays,over:(done&&tdays&&adays)?adays-tdays:0,start:st,end:en,done,active,known}}
 let OM={};
 function overMap(){const L=ganttModel(),m={};Object.values(L).flat().forEach(x=>{m[x.r.code]={over:x.over,kind:x.kind,adays:x.t.adays,tdays:x.t.tdays}});return m}
-function timingBadge(r){const o=OM[r.code];if(!o||!o.tdays)return '';
+function timingBadge(r){return '';const o=OM[r.code];if(!o||!o.tdays)return '';
   if(o.kind==='done'){if(!o.adays)return '';return o.over>0?`<span class="chip" style="background:#fee2e2;color:#b91c1c;font-weight:700" title="Aktual ${o.adays} hari kalender vs target ${o.tdays}">⚠ Over +${o.over}h (${o.adays}/${o.tdays})</span>`:`<span class="chip" style="background:#dcfce7;color:#166534">✓ sesuai target</span>`}
   return o.over>0?`<span class="chip" style="background:#ffedd5;color:#c2410c;font-weight:700" title="Slot serial dev sudah lewat target">⏱ Lewat target +${o.over}h</span>`:''}
 const DEVPAL=['#1d4ed8','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#ca8a04','#475569'];
@@ -544,25 +544,25 @@ function renderGantt(){
     if(dt.getUTCDate()===1||t===min)head+=`<div style="position:absolute;left:${x}px;top:0;font-size:11px;font-weight:700;border-left:1px solid #cbd5e1;padding-left:3px;white-space:nowrap">${dt.toLocaleDateString('id-ID',{month:'short',year:'2-digit',timeZone:'UTC'})}</div>`;
     if(dt.getUTCDay()===1)head+=`<div style="position:absolute;left:${x}px;top:16px;font-size:10px;color:#64748b;border-left:1px solid #e2e8f0;padding-left:2px">${dt.getUTCDate()}</div>`}
   const tx=Math.round((today-min)/DAY)*PX+PX/2;
-  const row=x=>{const{r,t}=x,v=t.v,c=devColor(x.dev),left=Math.round((x.s-min)/DAY)*PX,w=(Math.round((x.e-x.s)/DAY)+1)*PX,over=x.over>0;
-    const tip=`${r.code} · ${r.title}\nDev: ${assignees(r).join(', ')||'-'}\nStatus: ${v.cur}\nTarget: ${t.tdays?t.tdays+' hari kalender ('+r.x.hours+' jam)':'-'}\n${x.kind==='done'?`Aktual: ${fd(x.s)} → ${fd(x.e)}`:x.kind==='run'?`Berjalan, slot serial: ${fd(x.s)} → ${fd(x.e)}`:`Jadwal estimasi: ${fd(x.s)} → ${fd(x.e)}`}${over?`\nLEWAT target +${x.over} hari kalender`:''}`;
+  const row=x=>{const{r,t}=x,v=t.v,c=devColor(x.dev),left=Math.round((x.s-min)/DAY)*PX,w=(Math.round((x.e-x.s)/DAY)+1)*PX,over=false;
+    const tip=`${r.code} · ${r.title}\nDev: ${assignees(r).join(', ')||'-'}\nStatus: ${v.cur}\nDurasi: ${x.kind==='done'&&t.adays?t.adays+' hari':(t.tdays?t.tdays+' hari':'-')}\n${x.kind==='done'?`Aktual: ${fd(x.s)} → ${fd(x.e)}`:x.kind==='run'?`Berjalan, slot serial: ${fd(x.s)} → ${fd(x.e)}`:`Jadwal estimasi: ${fd(x.s)} → ${fd(x.e)}`}${over?`\nLEWAT target +${x.over} hari kalender`:''}`;
     const hatch=(l,wd)=>`<div title="${esc(tip)}" style="position:absolute;left:${l}px;width:${wd}px;top:5px;height:18px;border:1.5px dashed ${c};background:repeating-linear-gradient(45deg,${c}33,${c}33 4px,transparent 4px,transparent 8px);border-radius:3px"></div>`;
     const solid=(l,wd)=>`<div title="${esc(tip)}" style="position:absolute;left:${l}px;width:${wd}px;top:5px;height:18px;background:${c};border-radius:3px;${over?'outline:2px solid #dc2626;outline-offset:1px;':''}"></div>`;let bars='';
     if(x.kind==='done')bars+=solid(left,w);else if(x.kind==='run'){const ae=Math.max(x.ae,x.s);if(x.s<=today)bars+=solid(left,(Math.round((ae-x.s)/DAY)+1)*PX);if(x.pe)bars+=hatch(Math.round((Math.max(today+DAY,x.s)-min)/DAY)*PX,(Math.round((x.e-Math.max(today+DAY,x.s))/DAY)+1)*PX)}else bars+=hatch(left,w);
-    const lab=`${x.kind==='done'&&t.adays?t.adays+'h/':''}${t.tdays?t.tdays+'h':''}`;bars+=`<div style="position:absolute;left:${left+w+4}px;top:6px;font-size:11px;white-space:nowrap;color:${over?'#b91c1c':'#475569'};font-weight:${over?700:500}">${lab}${over?' ⚠ +'+x.over:''}</div>`;
+    const lab=x.kind==='done'&&t.adays?t.adays+'h':(t.tdays?t.tdays+'h':'');bars+=`<div style="position:absolute;left:${left+w+4}px;top:6px;font-size:11px;white-space:nowrap;color:${over?'#b91c1c':'#475569'};font-weight:${over?700:500}">${lab}${over?' ⚠ +'+x.over:''}</div>`;
     return `<div style="display:flex;border-bottom:1px solid #f1f5f9;height:28px"><div style="width:330px;flex:none;position:sticky;left:0;background:#fff;z-index:2;padding:4px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #e2e8f0"><a class="code" href="#cr-${r.code}">${r.code}</a> ${esc(r.title)}</div><div style="position:relative;width:${W}px;flex:none">${bars}</div></div>`};
   $('#app').innerHTML=`<p><a href="#" class="code">← Kembali ke daftar</a></p>
   <div class="card"><h3 style="margin:0 0 6px">Gantt Chart per Developer</h3>
-   <div class="small mut">Satu developer mengerjakan tiket <b>berurutan (serial)</b>; developer berbeda <b>paralel</b>. Tiket <b>Done</b> memakai tanggal aktual (Actual Start→Finish); garis target = jam ÷ 24 hari kalender. Tiket <b>berjalan</b> disusun serial dari Actual Start (solid = sudah lewat, <b>arsir</b> = sisa jadwal). Tiket belum jalan diestimasi setelah pekerjaan terakhir developer, dan tiket tanpa PIC masuk lajur “(belum ditugaskan)”. <b style="color:#b91c1c">Merah ⚠</b> = melewati target.</div>
-   <div class="bar" style="margin-top:8px"><select id="gd"><option value="">Semua developer</option>${devs.map(d=>`<option ${GF.dev===d?'selected':''}>${esc(d)}</option>`).join('')}</select><label class="small"><input type="checkbox" id="go" ${GF.over?'checked':''}> hanya yang over target</label>
-    <span class="small"><b>Done: ${doneAll.length}</b> terukur · <b style="color:#b91c1c">${overDone.length} over</b> · berjalan lewat target: <b style="color:#c2410c">${overRun.length}</b></span></div>
+   <div class="small mut">Satu developer mengerjakan tiket <b>berurutan (serial)</b>; developer berbeda <b>paralel</b>. Tiket <b>Done</b> memakai tanggal aktual (Actual Start→Finish); garis target = jam ÷ 24 hari kalender. Tiket <b>berjalan</b> disusun serial dari Actual Start (solid = sudah lewat, <b>arsir</b> = sisa jadwal). Tiket belum jalan diestimasi setelah pekerjaan terakhir developer, dan tiket tanpa PIC masuk lajur “(belum ditugaskan)”.</div>
+   <div class="bar" style="margin-top:8px"><select id="gd"><option value="">Semua developer</option>${devs.map(d=>`<option ${GF.dev===d?'selected':''}>${esc(d)}</option>`).join('')}</select>
+    </div>
    <div class="small" style="margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${devs.map(d=>`<span><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${devColor(d)};vertical-align:-1px"></i> ${esc(d)}</span>`).join('')}</div></div>
   <div class="card" style="padding:0;overflow:auto;max-height:78vh"><div style="min-width:${W+330}px">
    <div style="display:flex;position:sticky;top:0;z-index:3;background:#fff;border-bottom:1px solid #cbd5e1"><div style="width:330px;flex:none;position:sticky;left:0;background:#fff;z-index:4;padding:8px;font-size:12px;font-weight:700;border-right:1px solid #e2e8f0">Task code</div><div style="position:relative;width:${W}px;flex:none;height:36px">${head}</div></div>
    <div style="position:relative">${vis.map(d=>{const arr=lanes[d].filter(x=>!GF.over||x.over>0);if(!arr.length)return '';
     return `<div style="display:flex;background:${devColor(d)}18;border-bottom:1px solid #e2e8f0"><div style="width:330px;flex:none;position:sticky;left:0;z-index:2;background:${devColor(d)}22;padding:6px 8px;font-weight:700;font-size:13px;border-right:1px solid #e2e8f0">${esc(d)} <span class="mut small">· ${lanes[d].length} tiket</span></div><div style="width:${W}px;flex:none"></div></div>`+arr.map(row).join('')}).join('')}
     <div style="position:absolute;left:330px;top:0;bottom:0;width:${W}px;pointer-events:none"><div title="Hari ini" style="position:absolute;left:${tx}px;top:0;bottom:0;border-left:2px solid #ef4444"></div></div></div></div></div>`;
-  $('#gd').onchange=e=>{GF.dev=e.target.value;renderGantt()};$('#go').onchange=e=>{GF.over=e.target.checked;renderGantt()}}
+  $('#gd').onchange=e=>{GF.dev=e.target.value;renderGantt()};if($('#go'))$('#go').onchange=e=>{GF.over=e.target.checked;renderGantt()}}
 
 /* ---------- diagnosa ---------- */
 async function runDiag(){
