@@ -1,118 +1,603 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<script>
+/* Hosting mandiri: tanpa runtime claude.ai. Unduh lewat tautan biasa; fitur lain (db/assets/sample/user) tidak tersedia. */
+if(!window.claude){window.claude={use:async function(n){if(n!=='downloads')return null;return{save:async function(o){var d=o.data;var b=d instanceof Blob?d:new Blob([d]);var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}}}}}
+</script>
+<style>#bUat{display:none}</style>
+
 <meta charset="utf-8">
+<link rel="icon" type="image/png" href="favicon.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MBSS ERP – CR Monitoring (Laporan)</title>
+<meta name="claude:search" content="Dasbor monitoring Change Request (CR) proyek MBSS ERP: daftar CR, status dan progres, deskripsi yang mudah dibaca user, test case QA/UAT dengan bukti gambar, jadwal Gantt per developer, ekspor Excel, dan pembuatan laporan UAT (.docx). Mirip papan pemantauan tiket atau tracker CR.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#16202e;--mut:#667085;--line:#e4e7ec;--pri:#1d4ed8}
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16202e;--mut:#667085;--line:#e4e7ec;--pri:#1d4ed8;--chip:#eef2f7}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#0f1b2d;color:#fff;padding:16px 24px}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0f1b2d;color:#fff;padding:16px 24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{font-size:18px;margin:0;font-weight:600}
-header .sub{color:#9fb0c8;font-size:12px;margin-top:2px}
-main{padding:20px 24px;max-width:1500px;margin:0 auto}
+header .sub{color:#9fb0c8;font-size:12px}header .sp{flex:1}
+.mode{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#2563eb;color:#fff;vertical-align:2px}
+button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 12px;border-radius:7px;cursor:pointer}
+button:hover{background:#f2f4f7}button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button.pri:hover{background:#1e40af}button:disabled{opacity:.5;cursor:default}
+main{padding:20px 24px;max-width:1700px;margin:0 auto}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:12px}
-.kpi{border-color:transparent}.kpi span{color:inherit;opacity:.8}
-.k-total{background:#e2e8f0;color:#0f172a}.k-done{background:#bbf7d0;color:#166534}.k-prog{background:#bfdbfe;color:#1e40af}
-.k-queue{background:#fef08a;color:#854d0e}.k-hold{background:#fed7aa;color:#9a3412}.k-rej{background:#fecaca;color:#991b1b}.k-avg{background:#e9d5ff;color:#6b21a8}
+.kpi{border-radius:10px;padding:12px 14px}.kpi b{display:block;font-size:24px}.kpi span{font-size:12px;opacity:.8}
+.k-total{background:#e2e8f0;color:#0f172a}.k-done{background:#bbf7d0;color:#166534}.k-prog{background:#bfdbfe;color:#1e40af}.k-queue{background:#fef08a;color:#854d0e}.k-hold{background:#fed7aa;color:#9a3412}.k-rej{background:#fecaca;color:#991b1b}.k-avg{background:#e9d5ff;color:#6b21a8}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-input,select{font:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:#fff}
-.tw{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
-table{border-collapse:collapse;width:100%;min-width:1200px}
-th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{background:#f9fafb;font-size:12px;color:var(--mut);white-space:nowrap}
-tr.r{cursor:pointer}tr.r:hover td{background:#fafcff}
-.code{font-weight:600;color:var(--pri)}
-.chip{display:inline-block;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:#fff}textarea{width:100%}
+.tw{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(100vh - 290px)}
+table{border-collapse:collapse;width:100%;min-width:1300px}
+.tct{min-width:1250px;table-layout:fixed}.tct textarea,.tct select{width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:#f9fafb;font-size:12px;color:var(--mut);white-space:nowrap;z-index:1}th.g{background:#ecfdf5;color:#1d4ed8}
+tr:hover td{background:#fafffd}
+a.code{color:var(--pri);text-decoration:none;font-weight:600}
+.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:1px 9px;font-size:12px;white-space:nowrap}
 .pg{width:90px;height:8px;background:#e4e7ec;border-radius:5px;overflow:hidden}.pg i{display:block;height:100%;background:var(--pri)}
+.ev{display:flex;gap:3px}.ev img{width:34px;height:34px;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
 .mut{color:var(--mut)}.small{font-size:12px}
-/* timeline vertikal */
-.tl{position:relative;margin:4px 0 0 8px;padding:0}
-.tl .ti{position:relative;padding:0 0 18px 28px}
-.tl .ti:last-child{padding-bottom:2px}
-.tl .ti:before{content:"";position:absolute;left:6px;top:14px;bottom:-4px;width:2px;background:#cbd5e1}
-.tl .ti:last-child:before{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}.card h3{margin:0 0 10px;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.imgs img{max-height:150px;border:1px solid var(--line);border-radius:6px;cursor:zoom-in}
+pre.d{white-space:pre-wrap;font:inherit;margin:0}
+.tl{position:relative;margin:4px 0 0 8px;padding:0}.tl .ti{position:relative;padding:0 0 14px 28px}
+.tl .ti:before{content:"";position:absolute;left:6px;top:14px;bottom:-4px;width:2px;background:#cbd5e1}.tl .ti:last-child:before{display:none}
 .tl .ti i{position:absolute;left:0;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--pri)}
-.tl .ti.cur i{background:var(--pri);box-shadow:0 0 0 4px #dbeafe}
-.tl .ti .dt{display:inline-block;margin-left:10px;font-size:12px;color:var(--mut)}
-.note{font-size:12px;color:var(--mut);margin-top:12px}
-td.d{background:#f9fafb}
-pre.tx{white-space:pre-wrap;word-break:break-word;font:inherit;margin:0}
-.fd{border-left:3px solid #c7d2fe;padding:2px 0 2px 12px;margin:0 0 12px}.fd b{display:block}.fd .fl{font:12px ui-monospace,Consolas,monospace;color:var(--mut);margin-top:4px;word-break:break-all}
-a.back{color:var(--pri);cursor:pointer;text-decoration:none;font-size:13px}
-.dc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:12px}
-.dc h2{margin:0 0 4px;font-size:18px}.dc h3{margin:0 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.grid b{display:block;font-size:12px;color:var(--mut);font-weight:500}
-.th{width:64px;height:48px;object-fit:cover;border-radius:5px;border:1px solid var(--line);margin:2px 3px 0 0;cursor:zoom-in}
-.ph img{max-width:320px;max-height:320px;border-radius:8px;border:1px solid var(--line);margin:0 10px 10px 0;cursor:zoom-in}
-#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
-#lb img{max-width:94vw;max-height:94vh}
+.tl .ti.cur i{background:var(--pri);box-shadow:0 0 0 4px #d1fae5}.tl .ti .dt{display:inline-block;margin-left:10px;font-size:12px;color:var(--mut)}
+.f{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}.f.accept{border-color:#86efac;background:#f0fdf4}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:9}#lb img{max-width:92vw;max-height:92vh}
+.warn{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;font-size:12px;color:#92400e;margin-bottom:12px}
+.desc h4{margin:10px 0 2px;font-size:13px;color:#1d4ed8}.desc ul{margin:2px 0 6px 18px;padding:0}
 </style>
 </head>
 <body>
-<header style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1"><h1>MBSS ERP – Monitoring Change Request</h1><div class="sub" id="sync">memuat…</div></div><a href="CR-Monitoring-MBSS.xlsx" download style="background:#1d4ed8;color:#fff;text-decoration:none;padding:8px 14px;border-radius:7px;font-weight:600;font-size:13px">⬇ Download Excel</a></header>
+<header>
+  <div><h1>MBSS ERP – Monitoring Change Request<span class="mode">LAPORAN</span></h1><div class="sub" id="sync">memuat…</div></div>
+  <div class="sp"></div><span class="sub" id="dbstate"></span>
+  <button id="bGantt">📊 Gantt Chart</button> <button id="bDiag" title="Uji penyimpanan data & gambar">🔧 Diagnosa simpan</button>
+  <button id="bUat">⬇ Laporan UAT (.docx)</button><button id="bExport" class="pri">⬇ Export Excel…</button>
+</header>
 <main id="app"></main>
 <div id="lb"><img alt=""></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-const $=s=>document.querySelector(s);
+const MODE='external',INT=MODE==='internal';
+const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const STC={'Inbox':['#e5e7eb','#374151'],'CR Quoted':['#cffafe','#0e7490'],'CR Approved':['#fef08a','#854d0e'],'CR Hold':['#fed7aa','#9a3412'],'In Progress':['#bfdbfe','#1e40af'],'QA':['#e9d5ff','#6b21a8'],'Waiting for Deployment':['#99f6e4','#115e59'],'Feedback':['#fbcfe8','#9d174d'],'Done':['#bbf7d0','#166534'],'CR Rejected':['#fecaca','#991b1b']};
-const chip=s=>{const c=STC[s]||STC.Inbox;return `<span class="chip" style="background:${c[0]};color:${c[1]}">${esc(s)}</span>`};
-let ROWS=[],F={q:'',st:''},OPEN=new Set();
-const zoom=src=>{$('#lb img').src=src;$('#lb').style.display='flex'};
-$('#lb').onclick=()=>{$('#lb').style.display='none'};
-function detail(r){
-  $('#app').innerHTML=`<a class="back" id="bk">← Kembali ke daftar</a>
-  <div class="dc"><div class="mut small">${r.code} · ${esc(r.category)}</div><h2>${esc(r.title)}</h2><div style="margin-top:6px">${chip(r.status)}</div></div>
-  <div class="dc"><h3>Ringkasan</h3><div class="grid">
-    <div><b>User</b>${esc(r.requester)||'-'}</div><div><b>PIC</b>${esc(r.pic)||'-'}</div><div><b>Progres</b><div class="pg"><i style="width:${r.progress}%"></i></div>${r.progress}%</div>
-    <div><b>Rencana mulai (estimasi)</b>${r.plannedStart||'-'}</div><div><b>Rencana selesai (estimasi)</b>${r.plannedFinish||'-'}</div>
-    <div><b>Aktual mulai</b>${r.actualStart||'-'}</div><div><b>Aktual selesai</b>${r.actualFinish||'-'}</div></div></div>
-  <div class="dc"><h3>Tahapan</h3><div class="tl">${r.timeline.length?r.timeline.map((t,i)=>`<div class="ti${i===r.timeline.length-1?' cur':''}"><i></i>${chip(t.stage)}<span class="dt">${esc(t.date)}</span></div>`).join(''):'<span class="mut small">Belum ada tahapan.</span>'}</div></div>
-  ${r.desc?`<div class="dc"><h3>Deskripsi</h3><pre class="tx">${esc(r.desc)}</pre></div>`:''}
-  ${r.analysis?`<div class="dc"><h3>Hasil analisa</h3><p style="margin:0 0 12px">${esc(r.analysis.summary)}</p><b class="small">Rencana pengerjaan</b><ul style="margin:4px 0 12px;padding-left:20px">${r.analysis.steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${(r.analysis.questions||[]).length?`<b class="small">Perlu konfirmasi</b><ul style="margin:4px 0 8px;padding-left:20px">${r.analysis.questions.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<div class="small mut">Dianalisa ${esc(r.analysis.analyzedAt)}</div></div>`:''}
-  <div class="dc"><h3>Bukti penyelesaian</h3>${r.evidence?`<p style="margin:0 0 10px">${esc(r.evidence)}</p>`:'<span class="mut small">Belum ada bukti penyelesaian.</span>'}
-    <div class="ph">${(r.images||[]).map(i=>`<img src="${i}" alt="Bukti ${r.code}" loading="lazy">`).join('')}</div></div>`;
-  $('#bk').onclick=()=>{location.hash=''};
-  document.querySelectorAll('.ph img').forEach(i=>i.onclick=()=>zoom(i.src));
-  scrollTo(0,0);
+const STS=['Inbox','CR Quoted','CR Approved','In Progress','Feedback','QA','UAT','Waiting for Deployment','Done','CR Hold','CR Rejected'];
+const PROG={'Inbox':0,'CR Quoted':5,'CR Approved':10,'CR Hold':10,'In Progress':40,'Feedback':55,'QA':70,'UAT':85,'Waiting for Deployment':92,'Done':100,'CR Rejected':0};
+const ACTIVE=['In Progress','Feedback','QA','UAT','Waiting for Deployment'],DEVDONE=['QA','UAT','Waiting for Deployment','Done'];
+const STC={'Inbox':['#e5e7eb','#374151'],'CR Quoted':['#cffafe','#0e7490'],'CR Approved':['#fef08a','#854d0e'],'CR Hold':['#fed7aa','#9a3412'],'In Progress':['#bfdbfe','#1e40af'],'Feedback':['#fde68a','#92400e'],'QA':['#e9d5ff','#6b21a8'],'UAT':['#fbcfe8','#9d174d'],'Waiting for Deployment':['#99f6e4','#115e59'],'Done':['#bbf7d0','#166534'],'CR Rejected':['#fecaca','#991b1b']};
+const stc=s=>STC[s]||STC['Inbox'];
+const chip=s=>{const c=stc(s);return `<span class="chip" style="background:${c[0]};color:${c[1]};font-weight:600">${esc(s)}</span>`};
+let DATA=null,ROWS=[],META={},db=null,TECH={},F={q:'',st:'',pic:'',cat:''};
+const d10=s=>s?String(s).slice(0,10):'';
+const nowS=()=>new Date().toISOString().slice(0,16).replace('T',' ');
+const effDesc=r=>(META[r.code]||{}).descOver||r.descRapi||'';
+function cevHtml(code){const c=(META[code]||{}).cev;if(!c||!c.images.length)return '';return `<div class="card"><h3>Bukti penyelesaian</h3><div class="small mut">${esc(c.text||'')}</div><div class="imgs">${c.images.map(i=>`<img loading="lazy" src="${esc(i)}" alt="">`).join('')}</div></div>`}
+function descHtml(t){const L=String(t||'').split('\n');let o='',ul=false;for(const l of L){if(l.startsWith('- ')){if(!ul){o+='<ul>';ul=true}o+='<li>'+esc(l.slice(2))+'</li>'}else{if(ul){o+='</ul>';ul=false}if(!l.trim())continue;o+=['Ringkasan','Yang diminta','Hasil yang diharapkan','Catatan'].includes(l.trim())?'<h4>'+esc(l)+'</h4>':'<p style="margin:2px 0">'+esc(l)+'</p>'}}if(ul)o+='</ul>';return '<div class="desc">'+o+'</div>'}
+function imgsOf(code){const rows=((UAT[code]||{}).rows)||{};return Object.values(rows).flatMap(x=>x.imgs||[])}
+function derive(r){
+  const m=META[r.code]||{},plan=m.plan||{},cur=m.status||r.status,pic=m.pic!=null?m.pic:(r.pic||'');
+  const ims=imgsOf(r.code),u=UAT[r.code]||{};
+  const prog=(m.progress!=null&&m.progress!=='')?Number(m.progress):(PROG[cur]??0);
+  const au=autoDates(r);
+  return {cur,ps:plan.start||au.ps,pf:plan.finish||au.pf,as:m.as||((ACTIVE.includes(cur)||DEVDONE.includes(cur))?au.as:''),af:cur==='Done'?(m.af||au.af):'',prog,pic,nImg:ims.length,
+    ev:u.verified?'QA Verified'+(ims.length?' ('+ims.length+' foto)':''):(ims.length?ims.length+' foto uji':'Belum ada')}}
+const reqOf=r=>r.req||'';
+const histOf=r=>r.hist||[];
+const lastTo=(r,to)=>{const x=histOf(r).filter(h=>h.f==='moved'&&h.v.endsWith('to "'+to+'"')).map(h=>String(h.at).slice(0,10)).sort();return x[x.length-1]||''};
+function addWd(d,n){const x=new Date(d+'T00:00:00Z');while(n>0){x.setUTCDate(x.getUTCDate()+1);const w=x.getUTCDay();if(w!==0&&w!==6)n--}return x.toISOString().slice(0,10)}
+function autoDates(r){const ap=lastTo(r,'CR Approved');let ps='',pf='';if(ap){ps=addWd(ap,1);pf=addWd(ps,Math.max(1,Math.ceil((r.x.hours||0)/8))-1)}return {ps,pf,as:lastTo(r,'In Progress'),af:lastTo(r,'Done')}}
+const pmsUrl=r=>`https://pms.idmk.co.id/projects/kanban.php?project=10&task=${encodeURIComponent(r.taskId)}`;
+const pmsLink=r=>''&&`<a href="${pmsUrl(r)}" target="_blank" rel="noopener noreferrer" class="small" title="Buka tiket ${r.code} di PMS">↗ PMS</a>`;
+
+/* ---------- list ---------- */
+function renderList(){
+  OM=overMap();
+  const D=ROWS.map(r=>({r,v:derive(r)})),cnt=s=>D.filter(x=>x.v.cur===s).length;
+  const live=D.filter(x=>x.v.cur!=='CR Rejected'),avg=Math.round(live.reduce((a,x)=>a+x.v.prog,0)/Math.max(1,live.length));
+  const pics=[...new Set(D.flatMap(x=>x.v.pic.split(/\s*[-,\/]\s*/).filter(Boolean)))].sort(),cats=[...new Set(ROWS.map(r=>r.x.category).filter(Boolean))].sort(),sts=[...new Set(D.map(x=>x.v.cur))];
+  const vis=D.filter(({r,v})=>(!F.st||v.cur===F.st)&&(!F.pic||v.pic.includes(F.pic))&&(!F.cat||r.x.category===F.cat)&&(!F.q||(r.code+r.title+r.mod+r.req+(INT?r.x.creator:'')).toLowerCase().includes(F.q.toLowerCase())));
+  const hrs=D.reduce((a,x)=>a+(x.r.x.hours||0),0);
+  $('#app').innerHTML=`<div class="kpis">
+   <div class="kpi k-total"><b>${D.length}</b><span>Total CR</span></div><div class="kpi k-done"><b>${cnt('Done')}</b><span>Done</span></div>
+   <div class="kpi k-prog"><b>${ACTIVE.reduce((a,s)=>a+cnt(s),0)}</b><span>Sedang diproses (Dev/QA/UAT)</span></div>
+   <div class="kpi k-queue"><b>${cnt('CR Approved')+cnt('Inbox')+cnt('CR Quoted')}</b><span>Inbox / Quoted / Approved</span></div>
+   <div class="kpi k-hold"><b>${cnt('CR Hold')}</b><span>On Hold</span></div><div class="kpi k-rej"><b>${cnt('CR Rejected')}</b><span>Rejected</span></div>
+   <div class="kpi k-avg"><b>${avg}%</b><span>Rata-rata progres</span></div></div>
+  <div class="bar"><input id="q" placeholder="Cari kode / judul / requester / modul…" value="${esc(F.q)}" style="min-width:260px">
+   <select id="fs"><option value="">Semua status</option>${sts.map(s=>`<option ${F.st===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select id="fp"><option value="">Semua PIC</option>${pics.map(s=>`<option ${F.pic===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select id="fr"><option value="">Semua kategori</option>${cats.map(s=>`<option ${F.cat===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
+   <span class="mut small">${vis.length} dari ${D.length} CR</span></div>
+  <div class="warn">Status dan progres mengikuti data ${INT?'PMS (diperbarui manual di halaman detail)':'terakhir dari IDMK'}. Planned Start/Finish otomatis dihitung dari tanggal CR Approved di PMS (hari kerja berikutnya + jam ÷ 8) dan kosong sampai CR disetujui; bisa dikoreksi manual. Gantt memakai jadwal estimasi serial per developer (jam ÷ 8 = hari kerja).</div>
+  <div class="tw"><table><thead><tr><th>Task Code</th><th>Judul CR</th><th>Requester</th><th>Modul</th><th>Kategori</th><th>Tgl Request</th>
+   <th class="g">PIC</th><th class="g">Planned Start</th><th class="g">Planned Finish</th><th class="g">Actual Start</th><th class="g">Actual Finish</th><th class="g">Progress</th><th class="g">Status</th><th class="g">UAT / Evidence</th></tr></thead><tbody>
+  ${vis.map(({r,v})=>`<tr><td><a class="code" href="#cr-${r.code}">${r.code}</a> ${pmsLink(r)}<div style="margin-top:3px">${uatBadges(r.code)}</div></td>
+   <td style="min-width:300px">${esc(r.title)}</td><td>${esc(reqOf(r))}</td><td>${esc(r.mod)}</td><td>${esc(r.x.category)}</td><td>${d10(r.x.created)}</td>
+   <td>${esc(v.pic)}</td><td>${v.ps}</td><td>${v.pf}</td><td>${v.as}</td><td>${v.af}</td>
+   <td><div class="pg"><i style="width:${v.prog}%"></i></div><span class="small">${v.prog}%</span></td><td>${chip(v.cur)} ${timingBadge(r)}</td><td class="small">${esc(v.ev)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#q').oninput=e=>{F.q=e.target.value;const p=e.target.selectionStart;renderList();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
+  $('#fs').onchange=e=>{F.st=e.target.value;renderList()};$('#fp').onchange=e=>{F.pic=e.target.value;renderList()};$('#fr').onchange=e=>{F.cat=e.target.value;renderList()};
 }
-function route(){const c=location.hash.slice(1);const r=ROWS.find(x=>x.code===c);r?detail(r):render()}
-window.onhashchange=route;
-function render(){
-  const cnt=s=>ROWS.filter(r=>r.status===s).length;
-  const act=['In Progress','QA','Waiting for Deployment','Feedback'].reduce((a,s)=>a+cnt(s),0);
-  const live=ROWS.filter(r=>r.status!=='CR Rejected');
-  const avg=Math.round(live.reduce((a,r)=>a+r.progress,0)/Math.max(1,live.length));
-  const sts=[...new Set(ROWS.map(r=>r.status))];
-  const vis=ROWS.filter(r=>(!F.st||r.status===F.st)&&(!F.q||(r.code+r.title+(r.requester||'')).toLowerCase().includes(F.q.toLowerCase())));
+
+/* ---------- storage (append-only, seperti versi referensi) ---------- */
+const imgsHtml=a=>a.length?`<div class="imgs">${a.map(i=>`<img loading="lazy" src="${esc(i)}" alt="">`).join('')}</div>`:'';
+function note(t,bad){const e=document.getElementById('dbstate');if(e){e.textContent=t;e.style.color=bad?'#fca5a5':'';e.style.fontWeight=bad?'600':''}
+  let T=document.getElementById('toast');if(!T){T=document.createElement('div');T.id='toast';T.style.cssText='position:fixed;right:16px;bottom:16px;max-width:380px;padding:10px 14px;border-radius:8px;font-size:13px;z-index:20;box-shadow:0 4px 16px rgba(0,0,0,.25);color:#fff';document.body.appendChild(T)}
+  T.textContent=t;T.style.background=bad?'#b91c1c':'#15803d';T.style.display='block';clearTimeout(T._t);T._t=setTimeout(()=>T.style.display='none',bad?15000:2500)}
+const VK={cr:'crv',uat:'uatv',uatmeta:'uatmetav'};
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(new Error('server tidak merespons dalam '+ms/1000+' detik')),ms))]);
+async function robustWrite(path,obj){const[col,key]=path.split('/'),kind=VK[col],ts=Date.now(),id=key+'__'+ts.toString(36)+Math.random().toString(36).slice(2,5);
+  const d=JSON.parse(JSON.stringify(obj));delete d.rev;
+  try{await withTimeout(db.doc(kind+'/'+id).set({k:key,ts,d}),12000);return 'baru'}catch(e){throw new Error(((e&&e.code)?e.code+': ':'')+((e&&e.message)||e))}}
+const SNAP={cr:{},crv:{},uat:{},uatv:{},uatmeta:{},uatmetav:{}};
+function snapAll(s,f){s.forEach?s.forEach(f):(s.docs||[]).forEach(f)}
+function mergedOf(old,nw){const o={};for(const k in SNAP[old])o[k]=SNAP[old][k];for(const k in SNAP[nw])o[k]=SNAP[nw][k].d;return o}
+function onVer(kind,cb){db.collection(kind).onSnapshot(s=>{const M={};snapAll(s,d=>{const x=d.data();if(!x||!x.k)return;if(!M[x.k]||x.ts>M[x.k].ts)M[x.k]=x});SNAP[kind]=M;cb()})}
+function onOld(kind,cb){db.collection(kind).onSnapshot(s=>{const M={};snapAll(s,d=>M[d.id]=d.data());SNAP[kind]=M;cb()})}
+const typing=()=>{const a=document.activeElement;return a&&['TEXTAREA','INPUT'].includes(a.tagName)&&a.type!=='search'};
+async function save(code,patch){
+  META[code]=Object.assign(META[code]||{},patch);
+  if(!db){note('Database tidak tersedia: perubahan TIDAK tersimpan. Login ke claude.ai lalu muat ulang.',true);return false}
+  try{const m=await robustWrite('cr/'+code,META[code]);note('Tersimpan '+new Date().toLocaleTimeString('id-ID')+' ('+m+')');if(!typing())route();return true}
+  catch(e){note('Gagal menyimpan: '+((e&&e.message)||e),true);return false}}
+function techMd(r){return TECH[r.code]||''}
+
+/* ---------- helper PMS / MD ---------- */
+const pmsA=x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">📎 ${esc(x.name)}</a>`;
+function pmsCard(r,m){const ev=m.evUp||{},ups=r.updates||[],fs=r.files||[];
+  return `<div class="card" style="border-left:4px solid #b45309"><h3>②b Update &amp; lampiran tiket PMS <span class="chip" style="background:#fef3c7;color:#b45309">internal</span></h3>
+   <div class="small mut" style="margin-bottom:6px">Lampiran dibuka langsung di PMS (perlu login PMS). Centang “Evidence untuk client” agar update masuk ke sheet <b>Evidence PMS</b> pada Excel.</div>
+   ${!ups.length&&!fs.length?'<div class="small mut">Belum ada update atau lampiran di tiket.</div>':''}
+   ${fs.length?`<div class="small" style="margin-bottom:6px"><b>Lampiran tiket:</b> ${fs.map(pmsA).join(' · ')}</div>`:''}
+   ${ups.map(u=>`<div class="f"><div class="small mut">${esc(u.at)} · ${esc(u.by)}</div>${u.msg?`<div>${esc(u.msg)}</div>`:''}${u.att.length?`<div class="small">${u.att.map(pmsA).join(' · ')}</div>`:''}<label class="small"><input type="checkbox" data-ev="${esc(u.id)}" ${ev[u.id]?'checked':''}> Evidence untuk client</label></div>`).join('')}</div>`}
+function techSecs(r){const m=META[r.code]||{},md=techMd(r)+(m.ana?'\n\n'+m.ana:'');return md.split(/\n(?=## )/).map((p,i)=>{const h=i===0?'Ringkasan tiket':p.split('\n')[0].replace(/^##\s*/,'');return {h,key:i===0?'_head':h,body:p}})}
+function finalMd(r){const m=META[r.code]||{},d=m.tdec||{},o=techSecs(r).filter(s=>d[s.key]!=='drop').map(s=>s.body).join('\n\n'),nt=(m.notes||[]).map(n=>`## Catatan tambahan: ${n.name}\n${n.text}`).join('\n\n');return nt?o+'\n\n'+nt:o}
+const pmsFinal=r=>`${r.desc||''}\n\n──── Tambahan deskripsi (dilengkapi ${new Date().toISOString().slice(0,10)}) ────\n${effDesc(r)}`;
+
+/* ---------- detail ---------- */
+function renderDetail(code){
+  const r=ROWS.find(x=>x.code===code);if(!r){location.hash='';return}
+  const v=derive(r),m=META[code]||{},tc=TC[code]||{},imp=tc.impl||{};
+  const log=(m.log||[]).slice().sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  const lbl=h=>{if(h.f==='moved'){const q=h.v.match(/"([^"]+)"\s+to\s+"([^"]+)"/);return {chip:q?q[2]:h.v,txt:q?'dari '+q[1]:''}}return {txt:h.v}};
+  const pm=histOf(r).map(h=>Object.assign({at:h.at,by:INT?h.by:'IDMK',pms:1},lbl(h)));
+  const tl=(pm.length?pm:[{txt:'Dibuat sebagai '+r.status,at:r.x.created,by:INT?r.x.creator:'IDMK'}]).concat(log.map(l=>({chip:l.to,at:l.at,by:l.by,txt:'koreksi manual'}))).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
   $('#app').innerHTML=`
-  <div class="kpis">
-    <div class="kpi k-total"><b>${ROWS.length}</b><span>Total CR</span></div>
-    <div class="kpi k-done"><b>${cnt('Done')}</b><span>Selesai</span></div>
-    <div class="kpi k-prog"><b>${act}</b><span>Sedang dikerjakan / uji</span></div>
-    <div class="kpi k-queue"><b>${cnt('CR Approved')+cnt('Inbox')+cnt('CR Quoted')}</b><span>Antrean</span></div>
-    <div class="kpi k-hold"><b>${cnt('CR Hold')}</b><span>Ditunda (On Hold)</span></div>
-    <div class="kpi k-rej"><b>${cnt('CR Rejected')}</b><span>Ditolak</span></div>
-    <div class="kpi k-avg"><b>${avg}%</b><span>Rata-rata progres</span></div>
-  </div>
-  <div class="bar"><input id="q" type="search" placeholder="Cari kode, judul, atau user…" value="${esc(F.q)}" style="min-width:260px">
-    <select id="fs"><option value="">Semua status</option>${sts.map(s=>`<option ${F.st===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
-    <span class="mut small">${vis.length} dari ${ROWS.length} CR · klik baris untuk melihat detail</span></div>
-  <div class="tw"><table><thead><tr><th>Task Code</th><th>Judul</th><th>Kategori</th><th>User</th><th>PIC</th><th>Rencana Mulai</th><th>Rencana Selesai</th><th>Aktual Mulai</th><th>Aktual Selesai</th><th>Progres</th><th>Status</th><th>Bukti Penyelesaian</th></tr></thead>
-  <tbody>${vis.map(r=>`<tr class="r" data-c="${r.code}"><td class="code">${r.code}</td><td style="min-width:280px">${esc(r.title)}</td><td>${esc(r.category)}</td><td>${esc(r.requester)||'-'}</td><td>${esc(r.pic)||'-'}</td>
-    <td>${r.plannedStart}${r.plannedStart?' <span class="mut">~</span>':''}</td><td>${r.plannedFinish}${r.plannedFinish?' <span class="mut">~</span>':''}</td><td>${r.actualStart}</td><td>${r.actualFinish}</td>
-    <td><div class="pg"><i style="width:${r.progress}%"></i></div><span class="small">${r.progress}%</span></td><td>${chip(r.status)}</td><td class="small" style="min-width:200px">${esc(r.evidence)||'<span class="mut">–</span>'}${(r.images||[]).length?'<br>'+r.images.map(i=>`<img class="th" src="${i}" data-z="${i}" alt="">`).join(''):''}</td></tr>`).join('')}</tbody></table></div>
-  <div class="note">Tanda ~ pada rencana mulai/selesai adalah estimasi: tanggal CR disetujui ditambah durasi pengerjaan (8 jam = 1 hari kerja). Halaman ini hanya untuk memantau status.</div>`;
-  $('#q').oninput=e=>{F.q=e.target.value;const p=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
-  $('#fs').onchange=e=>{F.st=e.target.value;render()};
-  document.querySelectorAll('tr.r').forEach(t=>t.onclick=e=>{if(e.target.dataset.z){zoom(e.target.src);return}location.hash=t.dataset.c});
+  <p><a href="#" class="code">← Kembali ke daftar</a></p>
+  <div class="card"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0;font-size:18px">${r.code} · ${esc(r.title)}</h2>${chip(v.cur)} ${pmsLink(r)}</div>
+   <div class="small mut" style="margin-top:6px">Requester ${esc(reqOf(r))||'-'} · ${esc(r.mod)} · ${esc(r.x.category)} · PIC: ${esc(v.pic)||'-'} · Request ${d10(r.x.created)}${INT?' · Creator '+esc(r.x.creator):''} · PMS task #${esc(r.taskId)}</div>
+   <div class="pg" style="width:100%;margin-top:10px"><i style="width:${v.prog}%"></i></div><div class="small">${v.prog}% selesai</div></div>
+  <div class="grid"><div>
+   <div class="card" style="border-left:4px solid #1d4ed8"><h3>${INT?'① ':''}Deskripsi CR <span class="chip" style="background:#dcfce7;color:#15803d">mudah dibaca user</span></h3>${descHtml(effDesc(r))}</div>
+   ${INT?`<div class="card" style="border-left:4px solid #b45309"><h3>② Sumber CR asli (PMS) <span class="chip" style="background:#fef3c7;color:#b45309">internal</span></h3><div class="small mut" style="margin-bottom:6px">Deskripsi mentah dari tiket. Tidak ikut ke Excel client kecuali dicentang saat export.</div><pre class="d">${esc(r.desc)||'<tanpa deskripsi>'}</pre><div class="small mut" style="margin-top:6px">Judul PMS: ${esc(r.rawTitle)}</div></div>${pmsCard(r,m)}`:''}
+   ${imp['Before Development']?`<div class="card"><h3>Catatan implementasi (sebelum &amp; sesudah)</h3>${Object.entries(imp).map(([k,x])=>`<div style="margin-bottom:6px"><b class="small">${esc(k)}</b><div>${esc(x)}</div></div>`).join('')}</div>`:''}
+   <div class="card"><h3>Riwayat status</h3><div class="tl">${tl.map((h,i)=>`<div class="ti${i===tl.length-1?' cur':''}"><i></i>${h.chip?chip(h.chip)+' ':''}<span class="small">${esc(h.txt||'')}</span><span class="dt">${esc(String(h.at).slice(0,16))}${h.by?' · '+esc(h.by):''}</span></div>`).join('')}</div></div>
+  </div><div>
+   ${INT?`<div class="card"><h3>Status, jadwal &amp; progres (koreksi manual)</h3>
+    <div class="bar"><label class="small">Status <select id="st">${STS.map(s=>`<option ${s===v.cur?'selected':''}>${s}</option>`).join('')}</select></label>
+    <label class="small">PIC <input id="pc" value="${esc(v.pic)}" style="width:150px" placeholder="nama developer"></label></div>
+    <div class="bar"><label class="small">Planned Start <input type="date" id="ps" value="${v.ps}"></label><label class="small">Planned Finish <input type="date" id="pf" value="${v.pf}"></label>
+    <label class="small">Actual Start <input type="date" id="as" value="${v.as}"></label><label class="small">Actual Finish <input type="date" id="af" value="${v.af}"></label>
+    <label class="small">Progress % <input type="number" id="pp" min="0" max="100" style="width:70px" value="${m.progress!=null&&m.progress!==''?m.progress:''}" placeholder="${PROG[v.cur]??0}"></label><button id="bPlan" class="pri">Simpan</button></div>
+    <div class="small mut">Kosongkan progress untuk memakai otomatis dari status. Actual Finish hanya dipakai bila status Done.</div></div>
+   <div class="card"><h3>Lengkapi deskripsi tiket <span class="chip" style="background:#dbeafe;color:#1e40af">internal</span></h3>
+    <div class="small mut" style="margin-bottom:8px">Teks di bawah adalah deskripsi rapi yang tampil ke user. Edit bila perlu, atau generate ulang dengan Claude. Saat dipush ke PMS, teks ini <b>ditambahkan di bawah</b> deskripsi existing.</div>
+    <textarea id="da" rows="12">${esc(GEN.code===code&&GEN.text?GEN.text:effDesc(r))}</textarea>
+    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button id="bGen">${GEN.busy&&GEN.code===code?'⏹ Hentikan':'✨ Generate dengan Claude'}</button><button id="bDraft">Simpan perubahan</button><button id="bDaOk" class="pri">${m.descReady?'✔ Siap push (batalkan)':'OK – siap push ke Description PMS'}</button><button id="bPushed">${m.descPushed?'📌 Sudah dipush ke PMS (batalkan)':'Tandai sudah dipush ke PMS'}</button></div>
+    <details style="margin-top:8px"><summary class="small"><b>Pratinjau Description tiket di PMS setelah push</b></summary><pre class="d">${esc(pmsFinal(r))}</pre><div class="small mut">Teks asli tidak diubah; deskripsi rapi ditambahkan di bawahnya.</div></details>
+    <div id="genMsg" class="small mut" style="margin-top:6px">${GEN.code===code&&GEN.msg?esc(GEN.msg):''}</div></div>
+   <div class="card"><h3>Catatan teknis (MD) untuk tiket <span class="chip" style="background:#fef3c7;color:#b45309">internal</span></h3>
+    <div class="small mut" style="margin-bottom:6px">Analisa teknis terhadap kode existing (repo staging). Tandai tiap bagian <b>Dipakai dev</b> atau <b>Buang</b>; hanya bagian yang tidak dibuang (plus catatan tambahan) masuk ke MD yang disalin atau diunduh.</div>
+    <div style="margin-bottom:8px"><button id="bAna">🔍 Analisa CR ini</button> <span id="anaMsg" class="small mut">Claude menambah temuan (celah requirement, risiko, edge case) sebagai bagian baru.</span></div>
+    ${techSecs(r).map(s=>{const d=(m.tdec||{})[s.key]||'';return `<div class="f" style="${d==='drop'?'opacity:.5;':''}${d==='use'?'border-color:#86efac;background:#f0fdf4;':''}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b class="small">${esc(s.h)}</b><span style="white-space:nowrap"><button data-td="${esc(s.key)}::use" class="small">${d==='use'?'✔ Dipakai dev':'Dipakai dev'}</button> <button data-td="${esc(s.key)}::drop" class="small">${d==='drop'?'✖ Dibuang':'Buang'}</button></span></div><details ${d?'':'open'}><summary class="small mut">isi</summary><pre class="d">${esc(s.body)}</pre></details></div>`}).join('')}
+    <div style="margin-top:6px"><button id="bCopy">Salin Markdown</button> <button id="bDlMd">⬇ Unduh .md</button> <button id="bReady" class="pri">${m.pushReady?'✔ Ditandai siap push (batalkan)':'Tandai siap upload ke tiket PMS'}</button></div></div>
+   <div class="card"><h3>Catatan tambahan (upload .md)</h3><input type="file" id="mdf" accept=".md,.markdown,.txt">
+    <textarea id="mdt" rows="4" placeholder="…atau tulis catatan Markdown di sini"></textarea><div style="margin-top:6px"><button id="bNote" class="pri">Tambahkan catatan</button></div>
+    ${(m.notes||[]).map((n,i)=>`<div class="f"><div class="small mut">${esc(n.name)} · ${esc(n.at)} <button data-del="${i}" class="small">hapus</button></div><pre class="d">${esc(n.text)}</pre></div>`).join('')}</div>`:`
+   ${cevHtml(code)}<div class="card"><h3>Jadwal</h3><div class="small">Planned: ${v.ps||'-'} s/d ${v.pf||'-'} · Actual: ${v.as||'-'} s/d ${v.af||'-'}</div><div class="small mut" style="margin-top:4px">Estimasi pengerjaan: ${esc(r.x.hours)} jam (${Math.max(1,Math.ceil((r.x.hours||0)/8))} hari kerja).</div></div>`}
+  </div></div>${uatCard(r)}`;
+  bindUat(code);
+  if(!INT)return;
+  $('#bPlan').onclick=async()=>{const to=$('#st').value,patch={plan:{start:$('#ps').value,finish:$('#pf').value},as:$('#as').value,af:$('#af').value,pic:$('#pc').value.trim(),progress:$('#pp').value===''?null:Number($('#pp').value)};
+    if(to!==v.cur){patch.status=to;patch.log=[...(m.log||[]),{to,at:nowS(),by:ME||''}];if(to==='In Progress'&&!patch.as)patch.as=new Date().toISOString().slice(0,10);if(to==='Done'&&!patch.af)patch.af=new Date().toISOString().slice(0,10)}
+    await save(code,patch)};
+  $('#mdf').onchange=async e=>{const f=e.target.files[0];if(f){$('#mdt').value=await f.text();$('#mdt').dataset.name=f.name}};
+  $('#bNote').onclick=()=>{const t=$('#mdt').value.trim();if(!t)return;save(code,{notes:[...(m.notes||[]),{name:$('#mdt').dataset.name||'catatan.md',text:t,at:nowS()}]})};
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>save(code,{notes:(m.notes||[]).filter((_,i)=>i!==+b.dataset.del)}));
+  $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(finalMd(r));$('#bCopy').textContent='Tersalin ✔'}catch(e){note('Gagal menyalin; gunakan Unduh .md.',true)}};
+  $('#bDlMd').onclick=async()=>{const dl=await claude.use('downloads');if(!dl){note('Fitur unduh tidak tersedia.',true);return}await dl.save({filename:`TASK_CR_${code}.md`,data:new Blob([finalMd(r)],{type:'text/markdown'})})};
+  $('#bDraft').onclick=()=>save(code,{descOver:$('#da').value,descReady:false});
+  $('#bDaOk').onclick=()=>{if(m.descReady)save(code,{descReady:false});else if($('#da').value.trim())save(code,{descOver:$('#da').value,descReady:true})};
+  document.querySelectorAll('[data-ev]').forEach(c=>c.onchange=()=>{const e=Object.assign({},m.evUp||{});e[c.dataset.ev]=c.checked;save(code,{evUp:e})});
+  document.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{const[k,d]=b.dataset.td.split('::'),cur=Object.assign({},m.tdec||{});if(cur[k]===d)delete cur[k];else cur[k]=d;save(code,{tdec:cur})});
+  $('#bPushed').onclick=()=>save(code,{descPushed:!m.descPushed});
+  $('#bAna').onclick=async()=>{const msg=$('#anaMsg');let sample=null;try{sample=await claude.use('sample')}catch(e){}
+    if(!sample){msg.innerHTML='Analisa hanya jalan bila Anda <b>sign in ke claude.ai</b> dan membuka link ini sebagai pemilik/editor.';return}
+    msg.textContent='Claude sedang menganalisa… (10–60 detik)';$('#bAna').disabled=true;
+    const prompt=`Kamu analis sistem ERP senior. Tinjau Change Request berikut dan tulis TEMUAN tambahan yang belum tercakup di analisa teknis yang ada: celah/ambiguitas requirement, risiko, edge case, dampak ke modul lain, dan data yang perlu dikonfirmasi ke user. Jangan mengarang fakta tentang kode. Bahasa Indonesia, ringkas, format Markdown: mulai dengan baris persis "## Temuan analisa Claude" lalu butir "- ". Maksimal 10 butir.\n\nJUDUL: ${r.title}\nMODUL: ${r.mod}\nDESKRIPSI ASLI:\n${r.desc||'(kosong)'}\n\nDESKRIPSI RAPI:\n${r.descRapi||''}\n\nANALISA TEKNIS YANG ADA:\n${techMd(r).slice(0,6000)}`;
+    try{const res=await sample(prompt,{modelTier:'default',cache:false});const tx=((res&&res.text)||'').trim();if(!tx)throw {message:'Claude tidak mengembalikan teks.'};await save(code,{ana:tx.startsWith('## ')?tx:'## Temuan analisa Claude\n'+tx})}
+    catch(e){msg.textContent='Gagal analisa: '+((e&&e.message)||e)}finally{const b=$('#bAna');if(b)b.disabled=false}};
+  $('#bReady').onclick=()=>save(code,{pushReady:!m.pushReady});
+  $('#bGen').onclick=async()=>{
+    const msg=$('#genMsg'),btn=$('#bGen');
+    if(GEN.busy){if(GEN.ctl)GEN.ctl.abort();GEN.busy=false;GEN.msg='Dihentikan.';msg.textContent=GEN.msg;btn.textContent='✨ Generate dengan Claude';return}
+    let sample=null;try{sample=await claude.use('sample')}catch(e){}
+    if(!sample){msg.innerHTML='Generate hanya jalan bila Anda <b>sign in ke claude.ai</b> dan membuka link ini sebagai pemilik/editor.';return}
+    const notes=(m.notes||[]).map(n=>`# ${n.name}\n${n.text}`).join('\n');
+    const prompt=`Kamu membantu analis ERP menyusun deskripsi tiket Change Request agar mudah dibaca USER BISNIS (non-teknis) namun cukup jelas untuk developer. Tulis dalam Bahasa Indonesia, ringkas, TANPA istilah teknis kode (tabel, controller, API). Jangan mengarang fakta; bila ragu tulis di bagian Catatan sebagai "Perlu konfirmasi:".
+Format teks biasa persis dengan judul bagian berikut, tiap judul di baris sendiri: Ringkasan, Yang diminta (butir diawali "- "), Hasil yang diharapkan (butir diawali "- "), Catatan (opsional).
+
+JUDUL: ${r.title}
+MODUL: ${r.mod}
+KATEGORI: ${r.x.category}, ${r.x.hours} jam
+DESKRIPSI ASLI:\n${r.desc||'(kosong)'}
+DESKRIPSI RAPI SAAT INI:\n${r.descRapi||''}
+CATATAN MD:\n${notes||'(tidak ada)'}`;
+    GEN={busy:true,code:code,text:'',msg:'Claude sedang menyusun… (10–60 detik; klik Hentikan untuk membatalkan)',ctl:new AbortController()};
+    btn.textContent='⏹ Hentikan';msg.textContent=GEN.msg;
+    const el=()=>document.getElementById('da'),ms=()=>document.getElementById('genMsg');
+    try{
+      const res=await sample(prompt,{modelTier:'default',cache:false,signal:GEN.ctl.signal,onText:({text})=>{GEN.text=text;const e=el();if(e)e.value=text;const g=ms();if(g)g.textContent='Menulis… '+text.length+' karakter'}});
+      GEN.text=(res&&res.text)||GEN.text;if(!GEN.text.trim())throw {message:'Claude tidak mengembalikan teks. Coba lagi.'};
+      GEN.msg='Draft selesai ('+GEN.text.length+' karakter). Disimpan sebagai draft; periksa lalu klik OK.';const e=el();if(e)e.value=GEN.text;
+      try{await save(code,{descOver:GEN.text,descReady:false})}catch(_){}
+    }catch(e){GEN.msg=(e&&e.code==='cancelled')?'Dihentikan.':'Gagal generate: '+((e&&e.code?'['+e.code+'] ':'')+((e&&e.message)||e))}
+    finally{GEN.busy=false;const g=ms();if(g)g.textContent=GEN.msg;const b=document.getElementById('bGen');if(b){b.disabled=false;b.textContent='✨ Generate dengan Claude'}}};
 }
-fetch('data/ext.json').then(r=>r.json()).then(d=>{ROWS=d.rows;$('#sync').textContent='Data diperbarui '+d.syncedAt+' WIB · '+ROWS.length+' CR';route()}).catch(e=>{$('#app').textContent='Gagal memuat data.'});
+
+/* ---------- export Excel ---------- */
+async function loadImg(src){try{const b=await (await fetch(src)).blob();const bm=await createImageBitmap(b);return {buf:await b.arrayBuffer(),w:bm.width,h:bm.height}}catch(e){return null}}
+function exportDialog(){
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:10';
+  o.innerHTML=`<div class="card" style="max-width:520px;width:92%;margin:0"><h3>Export Excel</h3>
+   <div class="f accept"><b>Sheet standar</b><br><label><input type="checkbox" checked disabled> “Monitoring” (daftar CR, status, progres, UAT)</label><br><label><input type="checkbox" id="xE" checked> “Evidence UAT” (gambar bukti uji dan bukti penyelesaian)</label><br><label><input type="checkbox" id="xT" checked> “Test Case” (skenario dan hasil uji)</label>${INT?'<br><label><input type="checkbox" id="xU" checked> “Evidence PMS” (update tiket yang dicentang “Evidence untuk client”)</label>':''}</div>
+   ${INT?`<div class="f" style="border-color:#fcd34d;background:#fffbeb"><b>Internal (jangan kirim ke client)</b><br><label><input type="checkbox" id="xS"> Sheet “Sumber CR (Internal)”: deskripsi asli PMS</label><br><label><input type="checkbox" id="xD"> Kolom Creator dan Description asli di sheet Monitoring</label><br><label><input type="checkbox" id="xN"> Sheet “Catatan Teknis (Internal)”: MD teknis dan catatan</label></div>`:''}
+   <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end"><button id="xC">Batal</button><button id="xG" class="pri">Download</button></div></div>`;
+  document.body.appendChild(o);$('#xC').onclick=()=>o.remove();
+  $('#xG').onclick=()=>{const g=i=>{const e=document.getElementById(i);return !!(e&&e.checked)};const opt={ev:g('xE'),tc:g('xT'),up:g('xU'),src:g('xS'),desc:g('xD'),notes:g('xN')};o.remove();exportXlsx(opt)}}
+const HDR=(row,color)=>{row.font={bold:true,color:{argb:'FFFFFFFF'}};row.eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:color}})};
+async function exportXlsx(opt){
+  const btn=$('#bExport');btn.disabled=true;
+  try{
+    const dl=await claude.use('downloads');if(!dl){note('Fitur unduh tidak tersedia di tampilan ini.',true);return}
+    const wb=new ExcelJS.Workbook();wb.creator='CR Monitoring';
+    const ws=wb.addWorksheet('Monitoring',{views:[{state:'frozen',ySplit:1,xSplit:2}]});
+    const H=['Created','Task Code','Creator Full Name','Project name','Status','Task title','Description','Requester','Modul','Task category','PIC','Planned Start','Planned Finish','Actual Start','Actual Finish','Progress','Hasil QA/UAT','Evidence'];
+    ws.columns=H.map((h,i)=>({header:h,width:[19,11,16,13,16,50,60,16,26,13,16,12,12,12,12,9,16,22][i]}));
+    const hr=ws.getRow(1);hr.eachCell((c,i)=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:i>=11?'FF1D4ED8':'FF0F1B2D'}};c.font={bold:true,color:{argb:'FFFFFFFF'}};c.alignment={vertical:'middle',wrapText:true}});
+    ROWS.forEach(r=>{const v=derive(r),s=uatStat(r.code);
+      const row=ws.addRow([r.x.created,r.code,opt.desc?r.x.creator:'','MBSS ERP',v.cur,r.title,opt.desc?r.desc:effDesc(r),r.req,r.mod,r.x.category,v.pic,v.ps,v.pf,v.as,v.af,v.prog/100,s.overall,v.ev]);
+      row.getCell(16).numFmt='0%';row.alignment={vertical:'top',wrapText:true}});
+    ws.autoFilter={from:'A1',to:'R1'};
+    const sheetFor=(name,color)=>{const s=wb.addWorksheet(name);s.getColumn(1).width=16;s.getColumn(2).width=110;s.views=[{showGridLines:false}];s._r=1;s._c=color;return s};
+    const title=(s,r,extra)=>{const t=s.getRow(s._r);t.getCell(1).value=r.code;t.getCell(2).value=`${r.title}  [${derive(r).cur} · ${derive(r).prog}%]${extra||''}`;HDR(t,s._c);s._r++};
+    const put=(s,k,val)=>{const x=s.getRow(s._r);x.getCell(1).value=k;x.getCell(1).font={bold:true};x.getCell(1).alignment={vertical:'top'};x.getCell(2).value=val;x.getCell(2).alignment={wrapText:true,vertical:'top'};const lines=String(val).split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/115)),0);x.height=Math.min(400,15*Math.max(1,lines));s._r++};
+    const place=async(s,arr)=>{for(const src of arr){const im=await loadImg(src);if(!im)continue;const w=Math.min(520,im.w),h=Math.round(im.h*w/im.w);const id=wb.addImage({buffer:im.buf,extension:'jpeg'});s.addImage(id,{tl:{col:1,row:s._r-1},ext:{width:w,height:h}});s.getRow(s._r).height=h*0.75+6;s._r++}};
+    if(opt.tc){const s=wb.addWorksheet('Test Case');s.columns=['Task Code','Test Case ID','Skenario','Prasyarat','Langkah','Yang seharusnya terjadi','Hasil sebenarnya','Status','Catatan'].map((h,i)=>({header:h,width:[11,18,34,30,44,36,30,10,30][i]}));HDR(s.getRow(1),'FF1D4ED8');
+      ROWS.forEach(r=>{const ur=((UAT[r.code]||{}).rows)||{};effTcs(r.code).forEach(c=>{const x=ur[c.id]||{};const rw=s.addRow([r.code,c.id,c.scn,c.pre,c.steps,c.exp,x.actual||'',x.status||'',x.remarks||'']);rw.alignment={vertical:'top',wrapText:true}})})}
+    if(opt.ev){const s=sheetFor('Evidence UAT','FF15803D');
+      for(const r of ROWS){const ur=((UAT[r.code]||{}).rows)||{};let any=false;
+        for(const c of effTcs(r.code)){const x=ur[c.id];if(!x||!(x.imgs||[]).length)continue;if(!any){title(s,r);any=true}put(s,c.id,`${c.scn} — ${x.status||'-'}${x.remarks?'\n'+x.remarks:''}`);
+          const urls=[];for(const m of x.imgs)urls.push(m.dbimg?await imgSrc(m):m.url);await place(s,urls.filter(Boolean))}
+        const ce=(META[r.code]||{}).cev;if(ce&&ce.images.length){if(!any){title(s,r);any=true}put(s,'Bukti penyelesaian',ce.text||'');await place(s,ce.images)}
+        if(any)s._r++}}
+    if(opt.up){const s=sheetFor('Evidence PMS','FF15803D');for(const r of ROWS){const ev=(META[r.code]||{}).evUp||{},us=(r.updates||[]).filter(u=>ev[u.id]);if(!us.length)continue;title(s,r);
+      for(const u of us){put(s,`${u.at} · ${u.by}`,u.msg||'(lampiran)');u.att.forEach(a=>{const x=s.getRow(s._r-1);x.getCell(2).value={text:(u.msg?u.msg+'\n':'')+'📎 '+a.name+' (buka di PMS)',hyperlink:a.url};x.getCell(2).alignment={wrapText:true,vertical:'top'}})}
+      s._r++}}
+    if(opt.src){const s=sheetFor('Sumber CR (Internal)','FFB45309');for(const r of ROWS){title(s,r,'  — INTERNAL');put(s,'Creator',`${r.x.creator} · ${r.x.created}`);put(s,'Judul PMS',r.rawTitle||r.title);put(s,'Deskripsi asli',r.desc||'-');s._r++}}
+    if(opt.notes){const s=sheetFor('Catatan Teknis (Internal)','FFB45309');for(const r of ROWS){title(s,r,'  — INTERNAL');put(s,'Analisa teknis (MD)',finalMd(r)||'-');s._r++}}
+    const buf=await wb.xlsx.writeBuffer();
+    await dl.save({filename:`CR-Monitoring-MBSS-${MODE}-${new Date().toISOString().slice(0,10)}.xlsx`,data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});
+  }catch(e){note('Export gagal: '+e.message,true)}finally{btn.disabled=false}}
+
+/* ---------- UAT / QA test case ---------- */
+let TC={},UAT={},UATM={},ME='';
+const UST=['','Pass','Fail','Blocked'],UC={Pass:'#15803d',Fail:'#b91c1c',Blocked:'#b45309'};
+function effTcs(code){const u=UAT[code]||{},rm=u.removed||{},ed=u.edits||{};return (((TC[code]||{}).tcs)||[]).filter(t=>!rm[t.id]).concat(u.added||[]).map(t=>ed[t.id]?Object.assign({},t,ed[t.id]):t)}
+function uatStat(code){const tcs=effTcs(code),u=(UAT[code]||{}).rows||{},c={Pass:0,Fail:0,Blocked:0};
+  const live=(location.hash==='#cr-'+code)?Object.fromEntries([...document.querySelectorAll('select[data-f="status"]')].map(e=>[e.dataset.tc,e.value])):null;
+  tcs.forEach(t=>{const s=live&&t.id in live?live[t.id]:(u[t.id]||{}).status;if(c[s]!=null)c[s]++});
+  const n=tcs.length,done=c.Pass+c.Fail+c.Blocked,overall=!n?'N/A':c.Fail?'Fail':c.Blocked?'Blocked':done===n?'Pass':done?'In Progress':'Belum diuji';
+  return {n,done,...c,overall}}
+const isVerified=code=>!!(UAT[code]||{}).verified;
+function uatBadges(code){const u=UAT[code]||{},s=uatStat(code),o=[];
+  if(u.verified)o.push('<span class="chip" style="background:#dcfce7;color:#15803d;font-weight:600">✔ QA Verified</span>');
+  if(INT&&u.verified)o.push(u.pmsPushed?'<span class="chip" style="background:#fef3c7;color:#92400e">📌 Terkirim ke PMS</span>':'<span class="chip" style="background:#f1f5f9;color:#475569">⏳ Antre push PMS</span>');
+  if(!u.verified&&s.done)o.push(`<span class="chip" style="background:#ede9fe;color:#6d28d9">Uji ${s.done}/${s.n}${s.Fail?' · '+s.Fail+' fail':''}</span>`);
+  const g=(u.gen||[]).slice(-1)[0];if(g)o.push(`<span class="chip" style="background:#e0f2fe;color:#0369a1" title="${esc(g.at)}">📄 ${esc(g.no.replace('IDMK-GDS-CR-',''))}</span>`);
+  return o.join(' ')}
+const UPEND={},UBUSY={};
+function uSaveMark(ok){const e=document.getElementById('uSave');if(!e)return;e.textContent=ok?'✔ Draft tersimpan '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'✖ Gagal menyimpan — klik Simpan draft lagi';e.style.color=ok?'#15803d':'#b91c1c';e.style.fontWeight='600'}
+async function flushUat(code){
+  if(UBUSY[code])return UBUSY[code];
+  UBUSY[code]=(async()=>{let ok=true,lastM='';
+    while(UPEND[code]){UPEND[code]=false;let done=false,err=null;
+      for(let k=0;k<3&&!done;k++){try{lastM=await robustWrite('uat/'+code,UAT[code]);done=true}catch(e){err=e;await new Promise(r=>setTimeout(r,1200*(k+1)))}}
+      if(done){note('Hasil uji tersimpan '+new Date().toLocaleTimeString('id-ID')+' ('+lastM+')');uSaveMark(true)}
+      else{uSaveMark(false);ok=false;UPEND[code]=true;note('GAGAL menyimpan hasil uji ('+((err&&err.message)||err)+'). Jangan tutup halaman; ubah lagi untuk mengulang.',true);break}}
+    UBUSY[code]=null;return ok})();
+  return UBUSY[code]}
+async function saveUat(code,patch){UAT[code]=Object.assign(UAT[code]||{},patch);
+  if(!db){note('Database tidak tersedia: hasil uji TIDAK tersimpan. Login ke claude.ai dan minta akses Contributor.',true);return false}
+  UPEND[code]=true;return flushUat(code)}
+function uatSummaryHtml(code){const s=uatStat(code),col=UC[s.overall]||'#475569';return `<b style="color:${col}">${esc(s.overall)}</b> · ${s.done}/${s.n} dieksekusi · Pass ${s.Pass} · Fail ${s.Fail} · Blocked ${s.Blocked}`}
+function refreshUatUi(code){const sm=$('#uSum');if(sm)sm.innerHTML='Hasil: '+uatSummaryHtml(code);const b=$('#bVer');if(b){const u=UAT[code]||{},st=uatStat(code);b.style.opacity=(u.verified||(st.n&&st.Pass===st.n))?'':'.55'}}
+function rerender(code){const y=window.scrollY;renderDetail(code);window.scrollTo(0,y)}
+async function shrink(file){const bm=await createImageBitmap(file),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+const IMGC={};
+async function imgSrc(m){if(!m.dbimg)return m.url;if(IMGC[m.id])return IMGC[m.id];try{const g=await db.doc('uatimg/'+m.id).get();const d=g&&g.exists&&g.data();if(d&&d.data){IMGC[m.id]=d.data;return d.data}}catch(e){}return ''}
+function hydrateImgs(){document.querySelectorAll('img[data-dbimg]').forEach(async im=>{const u=await imgSrc({id:im.dataset.dbimg,dbimg:true});if(u)im.src=u})}
+async function shrinkSmall(file){const bm=await createImageBitmap(file),k=Math.min(1,900/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);let q=.72,u=c.toDataURL('image/jpeg',q);while(u.length>170000&&q>.35){q-=.1;u=c.toDataURL('image/jpeg',q)}return u}
+const ACC=['','ACCEPTED','ACCEPTED WITH NOTES','REJECTED'];
+function uatCard(r){
+  const t=TC[r.code];if(!t)return '';const u=UAT[r.code]||{},ur=u.rows||{},list=effTcs(r.code),s=uatStat(r.code);
+  const sel=(id,v)=>`<select data-tc="${esc(id)}" data-f="status" style="font-weight:600;color:${UC[v]||'inherit'}">${UST.map(o=>`<option value="${o}" ${o===v?'selected':''}>${o||'— pilih —'}</option>`).join('')}</select>`;
+  const can=s.n&&s.overall==='Pass',gens=(u.gen||[]).map(g=>`${esc(g.no)} (${esc(g.at)})`).join(', '),removed=(t.tcs||[]).filter(x=>(u.removed||{})[x.id]);
+  const who=INT?'QA':'user';
+  const html=`<div class="card" style="border-left:4px solid #7c3aed"><h3>${INT?'③ ':''}Test Case ${INT?'QA':'UAT'} <span class="chip" style="background:#ede9fe;color:#6d28d9">${t.src==='docx'?'berdasar dokumen UAT':'draft: mohon di-screening'}</span> ${u.verified?'<span class="chip" style="background:#dcfce7;color:#15803d;font-weight:600">✔ QA Verified</span>':''}</h3>
+   <div class="small mut" style="margin-bottom:8px"><b>Tugas ${who}:</b> (1) screening: ubah isi kolom, hapus yang tidak relevan, atau tambah test case, (2) jalankan tiap test case, isi hasil, status, dan unggah gambar bukti, (3) bila semua Pass, klik “Tandai QA Verified”. Verifikasi dan keputusan user diisi manual pada dokumen laporan UAT. Tersimpan otomatis.</div>
+   <div style="overflow-x:auto"><table class="tct"><thead><tr><th style="width:105px">ID</th><th style="width:150px">Skenario</th><th style="width:150px">Siapkan dulu</th><th style="width:210px">Langkah</th><th style="width:170px">Yang seharusnya terjadi</th><th style="width:170px">Hasil sebenarnya</th><th style="width:105px">Status</th><th style="width:210px">Catatan &amp; bukti gambar</th><th style="width:60px"></th></tr></thead><tbody>
+   ${list.map(c=>{const x=ur[c.id]||{},imgs=x.imgs||[];return `<tr><td class="small"><code>${esc(c.id)}</code>${String(c.id).includes('-A')?'<div class="small mut">tambahan</div>':''}</td>${[['scn',2],['pre',3],['steps',5],['exp',3]].map(([f,n])=>`<td><textarea rows="${n}" data-ed="${esc(c.id)}" data-f="${f}" class="small">${esc(c[f])}</textarea></td>`).join('')}
+    <td><textarea rows="3" data-tc="${esc(c.id)}" data-f="actual">${esc(x.actual||'')}</textarea></td><td>${sel(c.id,x.status||'')}</td>
+    <td><textarea rows="2" data-tc="${esc(c.id)}" data-f="remarks" placeholder="catatan — atau klik di sini lalu paste gambar (Ctrl+V)">${esc(x.remarks||'')}</textarea>
+     <div class="imgs" style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0">${imgs.map((m,i)=>`<span style="position:relative"><img src="${esc(m.dbimg?(IMGC[m.id]||''):m.url)}" ${m.dbimg?`data-dbimg="${esc(m.id)}"`:''} alt="" style="height:54px;border:1px solid #cbd5e1;border-radius:4px;cursor:zoom-in"><button data-rmimg="${esc(c.id)}:${i}" title="Lepas gambar" style="position:absolute;top:-6px;right:-6px;padding:0 5px;line-height:16px">×</button></span>`).join('')}</div>
+     <label class="small" style="cursor:pointer;color:#1d4ed8">📎 Unggah gambar / paste (Ctrl+V)<input type="file" accept="image/*" multiple data-up="${esc(c.id)}" style="display:none"></label></td>
+    <td><button data-rm="${esc(c.id)}" class="small">Hapus</button></td></tr>`}).join('')}
+   </tbody></table></div>
+   ${removed.length?`<details style="margin-top:8px"><summary class="small">${removed.length} test case dihapus</summary>${removed.map(x=>`<div class="small" style="margin-top:4px"><code>${esc(x.id)}</code> ${esc(x.scn)} <button data-restore="${esc(x.id)}" class="small">Kembalikan</button></div>`).join('')}</details>`:''}
+   <details style="margin-top:10px"><summary class="small"><b>+ Tambah test case</b></summary><div class="f" style="margin-top:6px">
+    <input id="aScn" placeholder="Skenario (singkat)" style="width:100%;margin-bottom:4px"><input id="aPre" placeholder="Siapkan dulu (opsional)" style="width:100%;margin-bottom:4px">
+    <textarea id="aSteps" rows="3" placeholder="Langkah, satu per baris" style="width:100%;margin-bottom:4px"></textarea><input id="aExp" placeholder="Yang seharusnya terjadi" style="width:100%;margin-bottom:4px"><button id="bAddTc" class="pri">Tambah</button></div></details>
+   <div class="bar" style="margin-top:10px"><label class="small">Tested By (${INT?'IDMK QA':'penguji'}) <input id="uBy" value="${esc(u.by!=null?u.by:ME)}" style="width:180px"></label><label class="small">Test Date <input type="date" id="uDate" value="${esc(u.date||new Date().toISOString().slice(0,10))}"></label>
+    <label class="small" style="flex:1">Remarks <input id="uRem" value="${esc(u.remarks||'')}" style="width:100%"></label></div>
+   <div class="small" id="uSum" style="margin-top:8px">Hasil: ${uatSummaryHtml(r.code)}</div>
+   <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="bDraft2">💾 Simpan draft</button><span id="uSave" class="small mut">Perubahan juga tersimpan otomatis saat kolom ditinggalkan.</span><button id="bVer" class="pri" style="${u.verified||can?'':'opacity:.55'}">${u.verified?'↺ Batalkan QA Verified':'✔ Tandai QA Verified'}</button>
+    <span class="small mut">${u.verified?'Diverifikasi '+esc(u.verifiedBy||'')+' · '+esc(u.verifiedAt||''):'Bisa dipakai bila semua test case berstatus Pass.'}</span></div>
+   ${gens?`<div class="small" style="margin-top:6px">📄 Sudah digenerate ke dokumen UAT: ${gens}</div>`:''}</div>`;
+  return INT?html:uatReadOnly(html)}
+function uatReadOnly(html){const d=document.createElement('div');d.innerHTML=html;
+  d.querySelectorAll('textarea,select,input').forEach(e=>{e.disabled=true});
+  d.querySelectorAll('[data-rm],[data-rmimg],[data-restore],label[style*="cursor:pointer"],details,.bar,#bDraft2,#uSave,#bVer').forEach(e=>{e.style.display='none'});
+  const bv=d.querySelector('#bVer');if(bv&&bv.parentElement)bv.parentElement.style.display='none';
+  const g=d.querySelector('.small.mut');if(g)g.innerHTML='<b>Daftar test case</b> (hanya baca). Hasil uji dan verifikasi dilakukan oleh tim IDMK QA dan user pada dokumen laporan UAT.';
+  return d.innerHTML}
+async function uploadImgs(code,id,files){
+  files=files.filter(f=>/^image\//.test(f.type));if(!files.length)return;
+  let assets=null;try{assets=await claude.use('assets')}catch(e){}
+  const rows=Object.assign({},(UAT[code]||{}).rows||{}),cur=Object.assign({},rows[id]||{}),imgs=(cur.imgs||[]).slice();note('Mengunggah gambar…');
+  try{for(const f of files){
+    if(assets){try{const b=await shrink(f),a=await withTimeout(assets.upload(b),10000);imgs.push({id:a.id,url:a.url});continue}catch(e){}}
+    if(!db){note('Gambar tidak bisa disimpan: database tidak tersedia (login ke claude.ai).',true);return}
+    const key='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),du=await shrinkSmall(f);
+    await withTimeout(db.doc('uatimg/'+key).set({data:du,code,tc:id}),15000);IMGC[key]=du;imgs.push({id:key,url:'',dbimg:true})}}
+  catch(e){note('Gagal menyimpan gambar: '+((e&&e.message)||e),true);return}
+  cur.imgs=imgs;rows[id]=cur;const ok=await saveUat(code,{rows,updatedAt:nowS()});rerender(code);if(ok)note('✔ '+files.length+' gambar tersimpan.');uSaveMark(ok)}
+document.addEventListener('paste',e=>{const m=location.hash.match(/^#cr-(\d+)$/);if(!m)return;const row=e.target&&e.target.closest&&e.target.closest('.tct tr');if(!row)return;
+  const inp=row.querySelector('[data-up]');if(!inp)return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(!fs.length)return;e.preventDefault();uploadImgs(m[1],inp.dataset.up,fs)});
+function bindUat(code){
+  const get=()=>UAT[code]||{};hydrateImgs();
+  const dirty=()=>{const e=$('#uSave');if(e){e.textContent='● Ada perubahan yang belum disimpan';e.style.color='#c2410c';e.style.fontWeight='600'}};
+  document.querySelectorAll('.tct textarea,.tct select,#uBy,#uDate,#uRem').forEach(el=>el.addEventListener('input',dirty));
+  const bd=$('#bDraft2');if(bd)bd.onclick=async()=>{bd.disabled=true;
+    const rows=JSON.parse(JSON.stringify(get().rows||{})),ed=JSON.parse(JSON.stringify(get().edits||{}));
+    document.querySelectorAll('[data-tc]').forEach(el=>{rows[el.dataset.tc]=Object.assign(rows[el.dataset.tc]||{},{[el.dataset.f]:el.value})});
+    document.querySelectorAll('[data-ed]').forEach(el=>{ed[el.dataset.ed]=Object.assign(ed[el.dataset.ed]||{},{[el.dataset.f]:el.value})});
+    const ok=await saveUat(code,{rows,edits:ed,by:$('#uBy').value,date:$('#uDate').value,remarks:$('#uRem').value,updatedAt:nowS()});uSaveMark(ok);refreshUatUi(code);bd.disabled=false};
+  document.querySelectorAll('[data-tc]').forEach(el=>el.onchange=async()=>{
+    const id=el.dataset.tc,f=el.dataset.f,rows=Object.assign({},get().rows||{});rows[id]=Object.assign({},rows[id]||{},{[f]:el.value});
+    if(f==='status'){el.style.color=UC[el.value]||'inherit'}
+    const patch={rows,date:$('#uDate').value,by:$('#uBy').value,remarks:$('#uRem').value,updatedAt:nowS()};
+    if(f==='status'&&get().verified&&el.value!=='Pass')patch.verified=false;
+    const pr=saveUat(code,patch);refreshUatUi(code);await pr;if(patch.verified===false)rerender(code)});
+  [['#uBy','by'],['#uDate','date'],['#uRem','remarks']].forEach(([s,k])=>{const e=$(s);if(e)e.onchange=()=>saveUat(code,{[k]:e.value})});
+  document.querySelectorAll('[data-ed]').forEach(el=>el.onchange=async()=>{const id=el.dataset.ed,ed=Object.assign({},get().edits||{});ed[id]=Object.assign({},ed[id]||{},{[el.dataset.f]:el.value});await saveUat(code,{edits:ed,updatedAt:nowS()})});
+  document.querySelectorAll('[data-up]').forEach(inp=>inp.onchange=async()=>{await uploadImgs(code,inp.dataset.up,[...inp.files])});
+  document.querySelectorAll('[data-rmimg]').forEach(b=>b.onclick=async()=>{const[id,i]=b.dataset.rmimg.split(/:(?=\d+$)/),rows=Object.assign({},get().rows||{}),cur=Object.assign({},rows[id]||{});cur.imgs=(cur.imgs||[]).filter((_,k)=>k!==+i);rows[id]=cur;await saveUat(code,{rows});rerender(code)});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const id=b.dataset.rm,u=get();
+    if((u.added||[]).some(x=>x.id===id))await saveUat(code,{added:u.added.filter(x=>x.id!==id),verified:false});else await saveUat(code,{removed:Object.assign({},u.removed||{},{[id]:true}),verified:false});rerender(code)});
+  document.querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{const rm=Object.assign({},get().removed||{});rm[b.dataset.restore]=false;await saveUat(code,{removed:rm,verified:false});rerender(code)});
+  const ad=$('#bAddTc');if(ad)ad.onclick=async()=>{const scn=$('#aScn').value.trim(),st=$('#aSteps').value.trim(),ex=$('#aExp').value.trim();if(!scn||!st||!ex){note('Isi skenario, langkah, dan hasil yang diharapkan.',true);return}
+    const added=(get().added||[]).slice(),n=added.reduce((m,x)=>Math.max(m,+String(x.id).split('-A')[1]||0),0)+1;
+    added.push({id:`TC-${code}-A${String(n).padStart(2,'0')}`,scn,pre:$('#aPre').value.trim(),steps:st.split('\n').map((l,i)=>`${i+1}. ${l.replace(/^\s*\d+[.)]\s*/,'')}`).join('\n'),exp:ex});await saveUat(code,{added,verified:false});rerender(code)};
+  const v=$('#bVer');if(v)v.onclick=async()=>{const u=get();
+    if(!u.verified){const st=uatStat(code);if(!st.n){note('Belum ada test case.',true);return}if(st.Pass!==st.n){note(`Belum bisa: baru ${st.Pass} dari ${st.n} test case berstatus Pass (Fail ${st.Fail}, Blocked ${st.Blocked}, belum diuji ${st.n-st.done}).`,true);return}}
+    if(u.verified)await saveUat(code,{verified:false});else{const by=$('#uBy').value||ME||'QA',rows=Object.assign({},get().rows||{});document.querySelectorAll('select[data-f="status"]').forEach(e=>{rows[e.dataset.tc]=Object.assign({},rows[e.dataset.tc]||{},{status:e.value})});
+      await saveUat(code,{rows,verified:true,by,date:$('#uDate').value||new Date().toISOString().slice(0,10),remarks:$('#uRem').value,verifiedBy:by,verifiedAt:nowS()})}rerender(code)};
+}
+
+/* ---------- laporan UAT (.docx) sesuai template Gandasari ---------- */
+const XE=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const wRun=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}<w:sz w:val="${o.sz||18}"/></w:rPr>${String(t==null?'':t).split('\n').map((l,i)=>(i?'<w:br/>':'')+`<w:t xml:space="preserve">${XE(l)}</w:t>`).join('')}</w:r>`;
+const wP=(t,o={})=>`<w:p><w:pPr>${o.style?`<w:pStyle w:val="${o.style}"/>`:''}${o.brk?'<w:pageBreakBefore/>':''}<w:spacing w:before="${o.before||0}" w:after="${o.after==null?80:o.after}"/>${o.align?`<w:jc w:val="${o.align}"/>`:''}</w:pPr>${wRun(t,o)}</w:p>`;
+const wC=(t,w,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.span?`<w:gridSpan w:val="${o.span}"/>`:''}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}</w:tcPr>${wP(t,{b:o.b,color:o.color,sz:o.sz||17,after:0})}${o.x||''}</w:tc>`;
+function wT(rows,widths,o={}){const bd=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/>`).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`+
+  rows.map((r,ri)=>`<w:tr>${ri===0&&o.head?'<w:trPr><w:tblHeader/></w:trPr>':''}${r.map((c,i)=>{const cc=typeof c==='object'&&c!==null?c:{t:c},hd=ri===0&&o.head;return wC(cc.t,widths[i],{fill:cc.fill||(hd?'1E293B':(o.key&&i===0?'F1F5F9':'')),b:cc.b||hd||(o.key&&i===0),color:cc.color||(hd?'FFFFFF':''),span:cc.span,x:cc.x})}).join('')}</w:tr>`).join('')+'</w:tbl>'+wP('',{after:60})}
+const stFill=s=>({Pass:'C6F6D5',Fail:'FED7D7',Blocked:'FDE68A'}[s]||'');
+const padNo=n=>'IDMK-GDS-CR-UAT-'+String(n).padStart(3,'0');
+async function suggestUatNo(){let n=(UATM.counter||{}).n;try{const x=await db.doc('uatmeta/counter').get();const d=x&&(x.data?x.data():x);if(d&&d.n!=null)n=d.n}catch(e){}
+  try{const q=await db.collection('uatmetav').get();let best=n||0;snapAll(q,dd=>{const x=dd.data();if(x&&x.k==='counter'&&x.d&&x.d.n>best)best=x.d.n});n=best}catch(e){}
+  return padNo((n==null?0:n)+1)}
+async function commitUatNo(no){const k=parseInt((String(no).match(/(\d+)\s*$/)||[])[1],10),cur=(UATM.counter||{}).n||0;if(k>cur){await robustWrite('uatmeta/counter',{n:k});UATM.counter={n:k}}}
+const usedNo=no=>Object.values(UAT).some(u=>(u.gen||[]).some(g=>g.no===no));
+async function uatDialog(){
+  if(!db){note('Pembuatan laporan perlu database (login claude.ai) agar nomor dokumen urut.',true);return}
+  const sug=await suggestUatNo(),cand=ROWS.filter(r=>DEVDONE.includes(derive(r).cur)&&TC[r.code]);
+  const o=document.createElement('div');o.id='ud';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:10';let curNo='';
+  const draw=()=>{curNo=$('#uNo')?$('#uNo').value:curNo;const allow=$('#uAll')?$('#uAll').checked:false;
+    o.innerHTML=`<div class="card" style="max-width:920px;width:94%;margin:0;max-height:88vh;overflow:auto"><h3>Generate Laporan UAT (.docx)</h3>
+     <div class="small mut" style="margin-bottom:8px">Daftar CR yang development-nya selesai (status QA, UAT, Waiting for Deployment, atau Done). Setiap generate mendapat nomor dokumen baru (urut) dan CR diberi tanda 📄. Struktur laporan mengikuti template “Consolidated UAT &amp; Closure Report”.</div>
+     <label class="small">No. dokumen UAT <input id="uNo" value="${esc(curNo||sug)}" style="width:240px"> <span class="mut">(bisa diubah)</span></label><br><label class="small"><input type="checkbox" id="uAll" ${allow?'checked':''}> Izinkan memilih CR yang belum QA Verified</label>
+     <table style="min-width:0;margin-top:8px"><thead><tr><th></th><th>Task Code</th><th>CR</th><th>QA</th><th>Dokumen UAT</th></tr></thead><tbody>
+     ${cand.map(r=>{const u=UAT[r.code]||{},g=(u.gen||[]).slice(-1)[0],ok=u.verified||allow;return `<tr><td><input type="checkbox" data-pick="${r.code}" ${ok?'':'disabled'} ${u.verified&&!g?'checked':''}></td><td>${r.code}</td><td>${esc(r.title)}</td>
+      <td>${u.verified?'<span class="chip" style="background:#dcfce7;color:#15803d">✔ QA Verified</span>':'<span class="small mut">belum verified ('+uatStat(r.code).done+'/'+uatStat(r.code).n+')</span>'}</td>
+      <td>${g?`<span class="chip" style="background:#e0f2fe;color:#0369a1">📄 ${esc(g.no)}</span><div class="small mut">${esc(g.at)}</div>`:'<span class="small mut">belum digenerate</span>'}</td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Belum ada CR dengan status QA/UAT/Done. Ubah status CR di halaman detail.</td></tr>'}
+     </tbody></table><div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end"><button id="uC">Batal</button><button id="uG" class="pri">Generate &amp; Download</button></div></div>`;
+    $('#uC').onclick=()=>o.remove();
+    $('#uAll').onchange=()=>{const keep=[...o.querySelectorAll('[data-pick]:checked')].map(x=>x.dataset.pick);draw();keep.forEach(c=>{const e=o.querySelector(`[data-pick="${c}"]`);if(e&&!e.disabled)e.checked=true})};
+    $('#uG').onclick=async()=>{const codes=[...o.querySelectorAll('[data-pick]:checked')].map(x=>x.dataset.pick);if(!codes.length){note('Pilih minimal satu task code.',true);return}
+      const no=($('#uNo').value||'').trim();if(!no){note('Isi nomor dokumen.',true);return}if(usedNo(no)&&!window.confirm('Nomor '+no+' sudah pernah dipakai. Tetap pakai?')){return}
+      $('#uG').disabled=true;const ok=await exportUatDocx(codes,no);if(ok)o.remove();else $('#uG').disabled=false}};
+  document.body.appendChild(o);draw()}
+const idDate=t=>new Date(t).toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+async function exportUatDocx(codes,no){
+  try{
+    const dl=await claude.use('downloads');if(!dl){note('Fitur unduh tidak tersedia di tampilan ini.',true);return false}
+    if(!window.JSZip){note('Library JSZip gagal dimuat.',true);return false}
+    const today=idDate(Date.now()),W=15400,all=ROWS.filter(r=>codes.includes(r.code)&&TC[r.code]);let body='';const media=[];let rid=10;
+    const imgXml=(im,i)=>{const cx=1500000,cy=Math.min(2200000,Math.round(cx*im.h/im.w));return `<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${i}" name="bukti${i}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${i}" name="bukti${i}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId${i}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`};
+    const box=(c)=>c?'☒':'☐';
+    body+=wP('PT INOVASI DATA MULTIKREASI (IDMK)   |   GANDASARI ERP',{b:true,sz:20,color:'475569'})+wP('GANDASARI ERP – Consolidated UAT & Closure Report',{b:true,sz:40,color:'0B2A22',after:160});
+    body+=wP('1. Document Control',{style:'Heading1'})+wT([['Document Title','GANDASARI ERP – Consolidated UAT & Closure Report','Document Number',no],['Project','Gandasari ERP','Version','1.0'],['Client','Gandasari Holding','Vendor','PT Inovasi Data Multikreasi (IDMK)'],['Status','Development Completed – Pending QA & UAT','Issue Date',today],['Prepared By','Yudhi Priyogo – Project Manager, IDMK','Classification','Confidential – Internal & Client Use']],[2200,5500,2200,5500],{key:true});
+    body+=wP('2. Purpose & Usage',{style:'Heading1'})+wP('Dokumen ini disampaikan oleh PT Inovasi Data Multikreasi (IDMK) kepada Gandasari Holding sebagai laporan konsolidasi penyelesaian Change Request Gandasari ERP. Dokumen digunakan untuk: (1) menyampaikan daftar CR yang telah selesai dikembangkan, (2) ringkasan perubahan, (3) hasil QA Testing, (4) skenario pengujian bagi user untuk UAT, (5) catatan User Verification & Acceptance, (6) deployment dan post-deployment verification, (7) dasar pencatatan penyelesaian dan penerimaan CR. Status setiap CR dicatat per tahapan: Development, QA, UAT, Deployment, dan Closure.');
+    body+=wP('3. Roles & Responsibilities',{style:'Heading1'})+wT([['Role','Party','Name / Unit','Responsibility'],['Developer / Implementer','IDMK','Tim developer IDMK','Melaksanakan pengembangan dan konfigurasi sesuai Change Request.'],['QA','IDMK','Tim QA IDMK','Melaksanakan pengujian QA, mencatat hasil dan evidence pengujian.'],['Requester / User','Gandasari','Requester pada setiap CR','Melaksanakan verifikasi pada UAT, mencatat hasil serta keputusan penerimaan.'],['Project Manager','IDMK','Yudhi Priyogo','Mengoordinasikan pelaksanaan dan memantau status setiap tahapan.'],['Project Manager','Gandasari Holding','Rendra Saputra','Mengoordinasikan pelaksanaan UAT di sisi Gandasari dan konfirmasi penutupan.']],[2600,2400,3200,7200],{head:true});
+    body+=wP('4. Consolidated CR Register',{style:'Heading1'});
+    const reg=[['No.','Task Code','CR Title','Requester','Module / Workstream','Task Category','IDMK PIC','Development Status','Overall QA']];
+    all.forEach((r,i)=>{const s=uatStat(r.code),v=derive(r);reg.push([String(i+1),r.code,r.title,reqOf(r),r.mod,r.x.category,v.pic,DEVDONE.includes(v.cur)?'Development Completed':v.cur,{t:s.overall,b:true,fill:stFill(s.overall),color:UC[s.overall]||''}])});
+    body+=wT(reg,[600,1100,4300,1600,2300,1100,1300,1700,1400],{head:true})+wP(`Total: ${all.length} Change Request.`,{b:true});
+    for(let i=0;i<all.length;i++){const r=all[i],t=TC[r.code],u=UAT[r.code]||{},ur=u.rows||{},v=derive(r),s=uatStat(r.code),list=effTcs(r.code),ac={},imp=t.impl||{};
+      body+=wP(`SECTION 5  ·  CR DETAIL  ·  ${i+1} OF ${all.length}`,{b:true,color:'64748B',brk:true})+wP(`5.${i+1}  Task Code ${r.code}`,{style:'Heading1'})+wP(r.title,{b:true,after:80});
+      body+=wP('A. CR Identification',{style:'Heading2'})+wT([['Field','Description'],['Task Code',r.code],['CR Title',r.title],['Project','Gandasari ERP'],['Module / Workstream',r.mod],['Requester',reqOf(r)],['Request Date',idDate(String(r.x.created).slice(0,10).replace(/-/g,'/'))],['Task Category',r.x.category],['IDMK PIC',v.pic||'-']],[3000,12400],{key:true,head:true});
+      body+=wP('B. Requirement / Change Description',{style:'Heading2'})+wT([['Description'],[effDesc(r)]],[W],{head:true});
+      body+=wP('C. Change Implementation Record',{style:'Heading2'})+wT([['Field','Description'],['Before Development',imp['Before Development']||''],['After Development',imp['After Development']||''],['Implementation Status',DEVDONE.includes(v.cur)?'Completed':(imp['Implementation Status']||'')],['Remarks',imp['Remarks']||'']],[3000,12400],{key:true,head:true});
+      body+=wP('D. QA Testing Record',{style:'Heading2'});
+      if(!list.length)body+=wP('Tidak ada test case.',{color:'64748B'});
+      else{const rows=[['Test Case ID','Test Scenario','Preconditions','Test Steps','Expected Result','Actual Result','Test Status','Evidence / Remarks']];
+        for(const c of list){const x=ur[c.id]||{};let xs='';for(const m of (x.imgs||[])){const im=await loadImg(m.dbimg?await imgSrc(m):m.url);if(!im)continue;rid++;media.push({rid,buf:im.buf});xs+=imgXml(im,rid)}
+          rows.push([c.id,c.scn,c.pre,c.steps,c.exp,x.actual||'',{t:x.status||'',b:true,fill:stFill(x.status),color:UC[x.status]||''},{t:x.remarks||(xs?'':'Not attached'),x:xs}])}
+        body+=wT(rows,[1500,1700,1700,2700,2200,2000,1000,2600],{head:true});
+        body+=wT([['Tested By (IDMK QA)',u.by||'','Test Date',u.date||''],['Overall QA Result',{t:s.overall,b:true,fill:stFill(s.overall),color:UC[s.overall]||''},'Remarks',u.remarks||'']],[2500,5200,2200,5500],{key:true})}
+      const vr=ac.decision==='ACCEPTED'?'☒ Verified – Passed    ☐ Verified – Passed with Notes    ☐ Verified – Failed':ac.decision==='ACCEPTED WITH NOTES'?'☐ Verified – Passed    ☒ Verified – Passed with Notes    ☐ Verified – Failed':ac.decision==='REJECTED'?'☐ Verified – Passed    ☐ Verified – Passed with Notes    ☒ Verified – Failed':'☐ Verified – Passed    ☐ Verified – Passed with Notes    ☐ Verified – Failed';
+      const ad=`${ac.decision==='ACCEPTED'?'☒':'☐'} ACCEPTED   ${ac.decision==='ACCEPTED WITH NOTES'?'☒':'☐'} ACCEPTED WITH NOTES   ${ac.decision==='REJECTED'?'☒':'☐'} REJECTED – REQUIRES REVISION`;
+      body+=wP('E. User Verification & Acceptance',{style:'Heading2'})+wT([['Field','Details'],['User / Requester Name',''],['Verification Result',vr],['User Remarks / Findings',ac.remarks||''],['Acceptance Decision',ad]],[3000,12400],{key:true,head:true})+wT([['Role','Verified By','Signature','Date'],['User','','','']],[3000,4400,4400,3600],{head:true});
+      body+=wP('F. Deployment & Post-Deployment Verification',{style:'Heading2'})+wT([['Field','Details'],['Deployment Date & Time',''],['Deployed By',''],['Deployment Result',''],['Verified By',''],['Rollback Required','[Yes / No]']],[3000,12400],{key:true,head:true});
+      const accepted=ac.decision==='ACCEPTED'||ac.decision==='ACCEPTED WITH NOTES';
+      body+=wP('G. CR Closure',{style:'Heading2'})+wT([['No.','Closure Checklist','Status'],['1','Development / Configuration Completed',`${box(DEVDONE.includes(v.cur))} Yes      ${box(!DEVDONE.includes(v.cur))} No`],['2','QA Testing Completed',`${box(s.overall==='Pass')} Yes      ${box(s.overall!=='Pass')} No`],['3','User Acceptance Recorded',`${box(accepted)} Yes      ${box(!accepted)} No`],['4','Deployment and Verification Completed / N/A','☐ Yes      ☐ No      ☐ N/A'],['5','Outstanding Issues Documented / Resolved','☐ Yes      ☐ No      ☐ N/A']],[900,9000,5500],{head:true});
+      body+=wP('H. Closure Approval',{style:'Heading2'})+wT([['CR Closure Status','☐ Closed      ☐ Not Closed'],['Closure Date',''],['Closed By','']],[3000,12400],{key:true})
+        +wP('CLOSURE SIGN-OFF',{b:true})+wT([['Role','Name','Signature','Date'],['User / Business Acceptance','','',''],['Gandasari Project Manager','Rendra Saputra','','']],[3600,4400,4400,3000],{head:true})}
+    body+=wP('6. Batch-level Acceptance & Sign-Off',{style:'Heading1',brk:true})+wP(`Bagian ini merangkum status seluruh ${all.length} Change Request pada dokumen ini dan digunakan untuk menyatakan penerimaan serta penutupan batch setelah seluruh tahapan pada Section 5 selesai dan terdokumentasi.`);
+    body+=wP('6.1 Batch Status Summary',{style:'Heading2'});
+    const bs=[['No.','Task Code','CR Title','Development','QA','UAT','Deployment','Closure']];
+    all.forEach((r,i)=>{const s=uatStat(r.code),ac={};bs.push([String(i+1),r.code,r.title,DEVDONE.includes(derive(r).cur)?'Completed':'Pending',s.overall,ac.decision||'Pending','Pending','Pending'])});
+    body+=wT(bs,[600,1100,5400,1500,1300,1900,1300,1300],{head:true});
+    body+=wP('6.2 Final Batch Status',{style:'Heading2'})+wT([['Final Batch Status','☐ Closed      ☐ Not Closed']],[3000,12400],{key:true});
+    body+=wP('6.3 Batch Sign-Off',{style:'Heading2'})+wT([['Role','Name','Signature','Date'],['IDMK Project Manager','Yudhi Priyogo','',''],['Gandasari Project Manager','Rendra Saputra','','']],[3600,4400,4400,3000],{head:true});
+    const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="400" w:footer="400"/></w:sectPr></w:body></w:document>`;
+    const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="18"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="100"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="0B2A22"/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="60"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="047857"/><w:sz w:val="22"/></w:rPr></w:style></w:styles>`;
+    const z=new JSZip();
+    z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+    z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    z.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+media.map(m=>`<Relationship Id="rId${m.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/bukti${m.rid}.jpg"/>`).join('')+'</Relationships>');
+    media.forEach(m=>z.file(`word/media/bukti${m.rid}.jpg`,m.buf));z.file('word/document.xml',doc);z.file('word/styles.xml',styles);
+    const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    await dl.save({filename:`${no}.docx`,data:blob});await commitUatNo(no);
+    const at=nowS();for(const r of all){const u=UAT[r.code]||{};await saveUat(r.code,{gen:[...(u.gen||[]),{no,at}]})}
+    note(`Laporan ${no} diunduh (${all.length} CR).`);renderList();return true;
+  }catch(e){note('Gagal membuat laporan UAT: '+e.message,true);return false}}
+
+/* ---------- timing & gantt ---------- */
+const DAY=864e5,pd=s=>{const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return Date.UTC(y,m-1,d)};
+const fd=t=>new Date(t).toISOString().slice(0,10),isWk=t=>{const g=new Date(t).getUTCDay();return g===0||g===6};
+const todayT=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())};
+function wdays(a,b){let n=0;for(let t=a;t<=b;t+=DAY)if(!isWk(t))n++;return Math.max(n,1)}
+function endAfter(start,n){let t=start,c=isWk(t)?0:1;while(c<n){t+=DAY;if(!isWk(t))c++}return t}
+function nextWork(t){t+=DAY;while(isWk(t))t+=DAY;return t}
+function cntWk(a,b){let n=0;for(let t=a;t<=b;t+=DAY)if(!isWk(t))n++;return n}
+const assignees=r=>derive(r).pic.split(/\s*[-,\/]\s*/).filter(Boolean);
+function timing(r){const v=derive(r),h=Number(r.x.hours)||0,tdays=h?Math.max(1,Math.ceil(h/8)):0,done=v.cur==='Done',active=ACTIVE.includes(v.cur);let st=0,en=0,known=false;
+  if(done){en=v.af?pd(v.af):(v.as?todayT():0);st=v.as?pd(v.as):en;known=!!v.as&&!!v.af}else if(active&&v.as){st=pd(v.as);en=todayT()}
+  const adays=st&&en&&known?wdays(Math.min(st,en),Math.max(st,en)):0;return {v,tdays,adays,over:(done&&tdays&&adays)?adays-tdays:0,start:st,end:en,done,active,known}}
+let OM={};
+function overMap(){const L=ganttModel(),m={};Object.values(L).flat().forEach(x=>{m[x.r.code]={over:x.over,kind:x.kind,adays:x.t.adays,tdays:x.t.tdays}});return m}
+function timingBadge(r){const o=OM[r.code];if(!o||!o.tdays)return '';
+  if(o.kind==='done'){if(!o.adays)return '';return o.over>0?`<span class="chip" style="background:#fee2e2;color:#b91c1c;font-weight:700" title="Aktual ${o.adays} hari kerja vs target ${o.tdays}">⚠ Over +${o.over}h (${o.adays}/${o.tdays})</span>`:`<span class="chip" style="background:#dcfce7;color:#166534">✓ sesuai target</span>`}
+  return o.over>0?`<span class="chip" style="background:#ffedd5;color:#c2410c;font-weight:700" title="Slot serial dev sudah lewat target">⏱ Lewat target +${o.over}h</span>`:''}
+const DEVPAL=['#1d4ed8','#2563eb','#9333ea','#ea580c','#db2777','#0891b2','#ca8a04','#475569'];
+const devColor=(()=>{const m={};return n=>{if(n==='(belum ditugaskan)')return '#94a3b8';if(!(n in m))m[n]=DEVPAL[Object.keys(m).length%DEVPAL.length];return m[n]}})();
+let GF={dev:'',over:false};
+function ganttModel(){const today=todayT(),lanes={};
+  ROWS.forEach(r=>{const t=timing(r),cur=t.v.cur;if(cur==='CR Rejected'||cur==='CR Hold')return;const dev=assignees(r)[0]||'(belum ditugaskan)';(lanes[dev]=lanes[dev]||[]).push({r,t,dev})});
+  Object.entries(lanes).forEach(([dev,arr])=>{
+    const dn=arr.filter(x=>x.t.done&&x.t.start).sort((a,b)=>a.t.start-b.t.start||a.r.code.localeCompare(b.r.code)),run=arr.filter(x=>x.t.active&&x.t.start).sort((a,b)=>a.t.start-b.t.start||a.r.code.localeCompare(b.r.code));
+    const pend=arr.filter(x=>!dn.includes(x)&&!run.includes(x)).sort((a,b)=>a.r.code.localeCompare(b.r.code));let cursor=0;
+    dn.forEach(x=>{x.s=Math.min(x.t.start,x.t.end);x.e=Math.max(x.t.start,x.t.end);x.kind='done';x.over=x.t.over;cursor=Math.max(cursor,x.e)});
+    run.forEach(x=>{const td=x.t.tdays||1;x.s=Math.max(x.t.start,cursor?nextWork(cursor):0);if(isWk(x.s))x.s=nextWork(x.s);x.e=endAfter(x.s,td);x.kind='run';x.ae=Math.min(x.e,today);x.pe=x.e>today?x.e:0;x.over=x.e<today?cntWk(x.e+DAY,today):0;cursor=x.e});
+    cursor=Math.max(nextWork(Math.max(cursor,today-DAY)),today);if(isWk(cursor))cursor=nextWork(cursor);
+    pend.forEach(x=>{const td=x.t.tdays||1;x.s=cursor;x.e=endAfter(cursor,td);x.kind='pend';x.over=0;cursor=nextWork(x.e)});
+    lanes[dev]=dn.concat(run,pend)});return lanes}
+function renderGantt(){
+  const lanes=ganttModel(),devs=Object.keys(lanes).sort((a,b)=>a.localeCompare(b)),all=devs.flatMap(d=>lanes[d]);
+  if(!all.length){$('#app').innerHTML='<p><a href="#" class="code">← Kembali</a></p><div class="card">Belum ada data.</div>';return}
+  const min=Math.min(...all.map(x=>x.s))-2*DAY,max=Math.max(...all.map(x=>x.e))+3*DAY,PX=16,W=(Math.round((max-min)/DAY)+1)*PX,today=todayT();
+  const doneAll=all.filter(x=>x.kind==='done'&&x.t.tdays&&x.t.adays),overDone=doneAll.filter(x=>x.over>0),overRun=all.filter(x=>x.kind==='run'&&x.over>0),vis=devs.filter(d=>!GF.dev||GF.dev===d);
+  let head='';for(let t=min;t<=max;t+=DAY){const x=Math.round((t-min)/DAY)*PX,dt=new Date(t);
+    if(dt.getUTCDate()===1||t===min)head+=`<div style="position:absolute;left:${x}px;top:0;font-size:11px;font-weight:700;border-left:1px solid #cbd5e1;padding-left:3px;white-space:nowrap">${dt.toLocaleDateString('id-ID',{month:'short',year:'2-digit',timeZone:'UTC'})}</div>`;
+    if(dt.getUTCDay()===1)head+=`<div style="position:absolute;left:${x}px;top:16px;font-size:10px;color:#64748b;border-left:1px solid #e2e8f0;padding-left:2px">${dt.getUTCDate()}</div>`}
+  const tx=Math.round((today-min)/DAY)*PX+PX/2;
+  const row=x=>{const{r,t}=x,v=t.v,c=devColor(x.dev),left=Math.round((x.s-min)/DAY)*PX,w=(Math.round((x.e-x.s)/DAY)+1)*PX,over=x.over>0;
+    const tip=`${r.code} · ${r.title}\nDev: ${assignees(r).join(', ')||'-'}\nStatus: ${v.cur}\nTarget: ${t.tdays?t.tdays+' hari kerja ('+r.x.hours+' jam)':'-'}\n${x.kind==='done'?`Aktual: ${fd(x.s)} → ${fd(x.e)}`:x.kind==='run'?`Berjalan, slot serial: ${fd(x.s)} → ${fd(x.e)}`:`Jadwal estimasi: ${fd(x.s)} → ${fd(x.e)}`}${over?`\nLEWAT target +${x.over} hari kerja`:''}`;
+    const hatch=(l,wd)=>`<div title="${esc(tip)}" style="position:absolute;left:${l}px;width:${wd}px;top:5px;height:18px;border:1.5px dashed ${c};background:repeating-linear-gradient(45deg,${c}33,${c}33 4px,transparent 4px,transparent 8px);border-radius:3px"></div>`;
+    const solid=(l,wd)=>`<div title="${esc(tip)}" style="position:absolute;left:${l}px;width:${wd}px;top:5px;height:18px;background:${c};border-radius:3px;${over?'outline:2px solid #dc2626;outline-offset:1px;':''}"></div>`;let bars='';
+    if(x.kind==='done')bars+=solid(left,w);else if(x.kind==='run'){const ae=Math.max(x.ae,x.s);if(x.s<=today)bars+=solid(left,(Math.round((ae-x.s)/DAY)+1)*PX);if(x.pe)bars+=hatch(Math.round((Math.max(today+DAY,x.s)-min)/DAY)*PX,(Math.round((x.e-Math.max(today+DAY,x.s))/DAY)+1)*PX)}else bars+=hatch(left,w);
+    const lab=`${x.kind==='done'&&t.adays?t.adays+'h/':''}${t.tdays?t.tdays+'h':''}`;bars+=`<div style="position:absolute;left:${left+w+4}px;top:6px;font-size:11px;white-space:nowrap;color:${over?'#b91c1c':'#475569'};font-weight:${over?700:500}">${lab}${over?' ⚠ +'+x.over:''}</div>`;
+    return `<div style="display:flex;border-bottom:1px solid #f1f5f9;height:28px"><div style="width:330px;flex:none;position:sticky;left:0;background:#fff;z-index:2;padding:4px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #e2e8f0"><a class="code" href="#cr-${r.code}">${r.code}</a> ${esc(r.title)}</div><div style="position:relative;width:${W}px;flex:none">${bars}</div></div>`};
+  $('#app').innerHTML=`<p><a href="#" class="code">← Kembali ke daftar</a></p>
+  <div class="card"><h3 style="margin:0 0 6px">Gantt Chart per Developer</h3>
+   <div class="small mut">Satu developer mengerjakan tiket <b>berurutan (serial)</b>; developer berbeda <b>paralel</b>. Tiket <b>Done</b> memakai tanggal aktual (Actual Start→Finish); garis target = jam ÷ 8 hari kerja. Tiket <b>berjalan</b> disusun serial dari Actual Start (solid = sudah lewat, <b>arsir</b> = sisa jadwal). Tiket belum jalan diestimasi setelah pekerjaan terakhir developer, dan tiket tanpa PIC masuk lajur “(belum ditugaskan)”. <b style="color:#b91c1c">Merah ⚠</b> = melewati target.</div>
+   <div class="bar" style="margin-top:8px"><select id="gd"><option value="">Semua developer</option>${devs.map(d=>`<option ${GF.dev===d?'selected':''}>${esc(d)}</option>`).join('')}</select><label class="small"><input type="checkbox" id="go" ${GF.over?'checked':''}> hanya yang over target</label>
+    <span class="small"><b>Done: ${doneAll.length}</b> terukur · <b style="color:#b91c1c">${overDone.length} over</b> · berjalan lewat target: <b style="color:#c2410c">${overRun.length}</b></span></div>
+   <div class="small" style="margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${devs.map(d=>`<span><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${devColor(d)};vertical-align:-1px"></i> ${esc(d)}</span>`).join('')}</div></div>
+  <div class="card" style="padding:0;overflow:auto;max-height:78vh"><div style="min-width:${W+330}px">
+   <div style="display:flex;position:sticky;top:0;z-index:3;background:#fff;border-bottom:1px solid #cbd5e1"><div style="width:330px;flex:none;position:sticky;left:0;background:#fff;z-index:4;padding:8px;font-size:12px;font-weight:700;border-right:1px solid #e2e8f0">Task code</div><div style="position:relative;width:${W}px;flex:none;height:36px">${head}</div></div>
+   <div style="position:relative">${vis.map(d=>{const arr=lanes[d].filter(x=>!GF.over||x.over>0);if(!arr.length)return '';
+    return `<div style="display:flex;background:${devColor(d)}18;border-bottom:1px solid #e2e8f0"><div style="width:330px;flex:none;position:sticky;left:0;z-index:2;background:${devColor(d)}22;padding:6px 8px;font-weight:700;font-size:13px;border-right:1px solid #e2e8f0">${esc(d)} <span class="mut small">· ${lanes[d].length} tiket</span></div><div style="width:${W}px;flex:none"></div></div>`+arr.map(row).join('')}).join('')}
+    <div style="position:absolute;left:330px;top:0;bottom:0;width:${W}px;pointer-events:none"><div title="Hari ini" style="position:absolute;left:${tx}px;top:0;bottom:0;border-left:2px solid #ef4444"></div></div></div></div></div>`;
+  $('#gd').onchange=e=>{GF.dev=e.target.value;renderGantt()};$('#go').onchange=e=>{GF.over=e.target.checked;renderGantt()}}
+
+/* ---------- diagnosa ---------- */
+async function runDiag(){
+  let box=document.getElementById('diagBox');if(!box){box=document.createElement('div');box.id='diagBox';box.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;max-height:55vh;overflow:auto;background:#0f172a;color:#e2e8f0;padding:12px 14px;border-radius:10px;font:12px/1.5 monospace;z-index:99999;white-space:pre-wrap';document.body.appendChild(box)}
+  const L=[],out=()=>{box.innerHTML='<div style="float:right;cursor:pointer;color:#93c5fd" onclick="this.parentNode.remove()">[tutup]</div><b>Diagnosa simpan</b>\n'+L.map(esc).join('\n')};
+  const step=async(n,f)=>{const t0=Date.now();try{const r=await withTimeout(Promise.resolve().then(f),15000);L.push('✔ '+n+' ('+(Date.now()-t0)+'ms)'+(r!==undefined?' → '+r:''))}catch(e){L.push('✖ '+n+' → '+((e&&e.code)?e.code+': ':'')+((e&&e.message)||e))}out()};
+  L.push('Mode: '+MODE+' | db: '+(!!db)+' | login: '+(ME||'(kosong)'));out();const id='diag'+Date.now().toString(36);
+  if(db){await step('tulis dokumen',async()=>{await db.doc('diag/'+id).set({t:Date.now()});return 'ok'});await step('baca kembali',async()=>{const g=await db.doc('diag/'+id).get();return g&&g.exists?'ada':'TIDAK ADA'})}
+  let as=null;await step('fitur unggah (assets)',async()=>{as=await claude.use('assets');return as?'tersedia':'TIDAK tersedia'});L.push('Selesai.');out()}
+
+/* ---------- boot ---------- */
+let GEN={busy:false,code:null,text:'',msg:''};
+function route(){const m=location.hash.match(/^#cr-(\d+)$/);if(location.hash==='#gantt')renderGantt();else m?renderDetail(m[1]):renderList()}
+document.addEventListener('click',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.imgs,.ev')){$('#lb img').src=e.target.src;$('#lb').style.display='flex'}});
+$('#lb').onclick=()=>$('#lb').style.display='none';
+$('#bExport').onclick=exportDialog;$('#bUat').onclick=uatDialog;$('#bGantt').onclick=()=>{location.hash='#gantt'};$('#bDiag').onclick=runDiag;
+window.addEventListener('hashchange',route);
+(async()=>{
+  try{DATA=await (await fetch('data/cr.json')).json()}catch(e){$('#app').textContent='Gagal memuat data: '+e.message;return}
+  try{TC=await (await fetch('data/testcases.json')).json()}catch(e){}
+  try{META=await (await fetch('data/meta.json')).json()}catch(e){}
+  if(INT)try{TECH=await (await fetch('data/tech.json')).json()}catch(e){}
+  ROWS=DATA.rows;$('#sync').textContent=`Data diperbarui ${DATA.syncedAt} WIB · ${ROWS.length} CR`;route();
+  try{
+    try{const us=await claude.use('user');if(us){ME=(await us.me()).name||''}}catch(e){}
+    db=await claude.use('db');
+    if(db){$('#dbstate').textContent='catatan & hasil uji tersimpan';
+      const remU=()=>{const N=mergedOf('uat','uatv');for(const k in UPEND)if((UPEND[k]||UBUSY[k])&&UAT[k])N[k]=UAT[k];UAT=N;if(!location.hash&&!typing()&&!$('#ud'))renderList()};
+      const remM=()=>{UATM=mergedOf('uatmeta','uatmetav')};
+      const remC=()=>{META=mergedOf('cr','crv');if(!document.activeElement||!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName)||document.activeElement.type==='search')route()};
+      onOld('uat',remU);onVer('uatv',remU);onOld('uatmeta',remM);onVer('uatmetav',remM);onOld('cr',remC);onVer('crv',remC);
+    }else $('#dbstate').textContent=''
+  }catch(e){$('#dbstate').textContent=''}
+})();
+if(!INT){const b=document.getElementById('bDiag');if(b)b.style.display='none'}
 </script>
 </body>
 </html>
